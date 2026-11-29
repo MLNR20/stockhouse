@@ -2,6 +2,8 @@ package com.example.warehouse_proj.inventory;
 
 import com.example.warehouse_proj.common.PageQuery;
 import com.example.warehouse_proj.common.PageResponse;
+import com.example.warehouse_proj.stock.StockDtos;
+import com.example.warehouse_proj.stock.StockService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.http.HttpStatus;
@@ -25,8 +27,11 @@ public class InventoryController {
 
     private final InventoryService service;
 
-    public InventoryController(InventoryService service) {
+    private final StockService stock;
+
+    public InventoryController(InventoryService service, StockService stock) {
         this.service = service;
+        this.stock = stock;
     }
 
     /** Optionally filter by product: GET /api/inventory?productId=... */
@@ -44,6 +49,12 @@ public class InventoryController {
     @GetMapping("/{id}")
     public InventoryDtos.Response get(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    /** The record's stock history, newest first: GET /api/v1/inventory/{id}/movements */
+    @GetMapping("/{id}/movements")
+    public List<StockDtos.Movement> movements(@PathVariable UUID id) {
+        return stock.history(id);
     }
 
     @PostMapping

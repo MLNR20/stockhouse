@@ -1,34 +1,42 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import CrudPage from '../components/CrudPage.tsx'
 import type { Column } from '../components/DataTable.tsx'
 import type { FieldConfig } from '../components/EntityFormModal.tsx'
 import RecordName from '../components/RecordName.tsx'
 import StatusBadge from '../components/StatusBadge.tsx'
+import StockHistory from '../components/StockHistory.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import {
-  INVENTORY_STATUSES,
   inventoryInputSchema,
   inventorySchema,
   type Inventory as InventoryRecord,
   type InventoryFormValues,
   type InventoryInput,
 } from '../schemas/inventory.ts'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import { unitOfMeasureSchema, type UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
 import { keptDeleted, withDeleted } from '../utils/deleted.ts'
-import { humanize, titleCase } from '../utils/format.ts'
+import { humanize } from '../utils/format.ts'
 
 const emptyValues: InventoryFormValues = {
   productId: '',
-  status: 'IN_STOCK',
+  discontinued: 'no',
   baseQuantity: '0',
   minimumThreshold: '0',
   howSoldId: '',
 }
 
-const statusOptions = INVENTORY_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
+const yesNo = [
+  { value: 'no', label: 'No' },
+  { value: 'yes', label: 'Yes' },
+]
 
 export default function Inventory() {
+  /** Goes up when stock changes anywhere, so the list reloads. */
+  const [changes, setChanges] = useState(0)
+  useStockUpdates(() => setChanges((n) => n + 1))
+  const [history, setHistory] = useState<InventoryRecord | null>(null)
   // Only used to name and offer products and units, so a failure here just leaves the dropdowns empty.
   const { items: products } = useCrud<Product>('/api/products', { schema: productSchema })
   const { items: units } = useCrud<UnitOfMeasure>('/api/how-sold', { schema: unitOfMeasureSchema })
@@ -49,7 +57,7 @@ export default function Inventory() {
       },
       {
         key: 'baseQuantity',
-        header: 'Base quantity',
+        header: 'Available',
         render: (row) => (
           <span className={row.belowMinimum ? 'font-semibold text-red-600' : undefined}>
             {row.baseQuantity.toLocaleString()}
@@ -57,6 +65,12 @@ export default function Inventory() {
           </span>
         ),
         searchValue: (row) => row.baseQuantity,
+      },
+      {
+        key: 'heldQuantity',
+        header: 'On hold',
+        render: (row) => (row.heldQuantity > 0 ? row.heldQuantity.toLocaleString() : '—'),
+        searchValue: (row) => row.heldQuantity,
       },
       {
         key: 'minimumThreshold',
@@ -85,9 +99,9 @@ export default function Inventory() {
         ...(editing ? keptDeleted(editing.productId, editing.productName, editing.productActive) : []),
       ],
     },
-    { name: 'status', label: 'Status', type: 'select', placeholder: 'Select a status', options: statusOptions },
-    { name: 'baseQuantity', label: 'Base quantity (on hand)', type: 'number' },
+    { name: 'baseQuantity', label: 'Available quantity (base units)', type: 'number' },
     { name: 'minimumThreshold', label: 'Minimum threshold', type: 'number' },
+    { name: 'discontinued', label: 'Discontinued', type: 'select', placeholder: 'Yes or no', options: yesNo },
     {
       name: 'howSoldId',
       label: 'How sold',
@@ -101,9 +115,20 @@ export default function Inventory() {
   ]
 
   return (
-    <CrudPage<InventoryRecord, InventoryFormValues, InventoryInput>
-      title="Inventory"
-      subtitle="Stock on hand for each product, the level that counts as low, and the unit it is sold in."
+    <>
+      <CrudPage<InventoryRecord, InventoryFormValues, InventoryInput>
+        refreshKey={changes}
+        rowActions={(row) => (
+          <button
+            type="button"
+            onClick={() => setHistory(row)}
+            className="text-sm font-medium text-slate-700 hover:underline"
+          >
+            History
+          </button>
+        )}
+        title="Inventory"
+        subtitle="Stock for each product. The status follows the quantity: warning at the minimum or below, danger at half of it or less."
       singular="inventory record"
       resource="/api/inventory"
       schema={inventorySchema}
@@ -113,7 +138,7 @@ export default function Inventory() {
       emptyValues={emptyValues}
       toFormValues={(row) => ({
         productId: row.productId,
-        status: row.status,
+        discontinued: row.status === 'DISCONTINUED' ? 'yes' : 'no',
         baseQuantity: String(row.baseQuantity),
         minimumThreshold: String(row.minimumThreshold),
         howSoldId: row.howSoldId ?? '',
@@ -121,6 +146,8 @@ export default function Inventory() {
       itemName={(row) => row.productName}
       permissionResource="inventory"
       searchPlaceholder="Search inventory…"
-    />
+      />
+      <StockHistory record={history} onClose={() => setHistory(null)} />
+    </>
   )
 }

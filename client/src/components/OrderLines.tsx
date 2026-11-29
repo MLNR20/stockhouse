@@ -13,6 +13,7 @@ import type { UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
 import ComboBox from './ComboBox.tsx'
 import RecordName from './RecordName.tsx'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { keptDeleted, withDeleted } from '../utils/deleted.ts'
 import { formatMoney } from '../utils/format.ts'
 import { TableRowsSkeleton } from './Skeleton.tsx'
@@ -60,9 +61,8 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
 
   const basePrice = useMemo(() => new Map(products.map((p) => [p.id, p.basePrice])), [products])
 
+  // Reloads quietly: the rows stay on screen, and a message from a failed save is kept.
   const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
     try {
       const { data } = await api.get(`/api/orders/${order.id}/details`)
       setLines(z.array(orderDetailSchema).parse(data))
@@ -73,9 +73,14 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
     }
   }, [order.id])
 
+  // Shipping, returning or cancelling changes what each line has taken from stock.
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, order.status])
+  useStockUpdates(() => void load())
+
+  /** Until the order ships the table shows what is available; afterwards, what the order took. */
+  const beforeShipping = order.status === 'PENDING' || order.status === 'CONFIRMED'
 
   const linesTotal = lines.reduce((sum, line) => sum + line.lineTotal, 0)
   const difference = Math.round((order.totalPrice - linesTotal) * 100) / 100
@@ -380,7 +385,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
               <th className="px-4 py-3 font-medium">Sales price</th>
               <th className="px-4 py-3 font-medium">Base price</th>
               <th className="px-4 py-3 font-medium">Line total</th>
-              <th className="px-4 py-3 font-medium">Available</th>
+              <th className="px-4 py-3 font-medium">{beforeShipping ? 'Available' : 'Stock'}</th>
               {editable && <th className="px-4 py-3 text-right font-medium">Actions</th>}
             </tr>
           </thead>
@@ -414,18 +419,32 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
                   <td className="px-4 py-3 text-slate-500">{formatMoney(line.basePrice)}</td>
                   <td className="px-4 py-3">{formatMoney(line.lineTotal)}</td>
                   <td className="px-4 py-3">
-                    <span className="mr-2">
-                      {line.availableQuantity.toLocaleString()}
-                      {line.baseUnitName ? ` ${line.baseUnitName}` : ''}
-                    </span>
-                    {line.inStock ? (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
-                        Enough
-                      </span>
+                    {!beforeShipping ? (
+                      line.stockTaken === null ? (
+                        '—'
+                      ) : (
+                        <span className={order.status === 'RETURNED' ? 'font-medium text-amber-700' : ''}>
+                          {line.stockTaken.toLocaleString()}
+                          {line.baseUnitName ? ` ${line.baseUnitName}` : ''}{' '}
+                          {order.status === 'RETURNED' ? 'on hold' : 'taken'}
+                        </span>
+                      )
                     ) : (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-                        Short by {(line.baseQuantityNeeded - line.availableQuantity).toLocaleString()}
-                      </span>
+                      <>
+                        <span className="mr-2">
+                          {line.availableQuantity.toLocaleString()}
+                          {line.baseUnitName ? ` ${line.baseUnitName}` : ''}
+                        </span>
+                        {line.inStock ? (
+                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
+                            Enough
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                            Short by {(line.baseQuantityNeeded - line.availableQuantity).toLocaleString()}
+                          </span>
+                        )}
+                      </>
                     )}
                   </td>
                   {editable && (

@@ -224,8 +224,8 @@ public class DataSeeder implements ApplicationRunner {
         // ---- inventory status per product ----------------------------------------------------
         InventoryStatus[] pattern = {
                 InventoryStatus.IN_STOCK, InventoryStatus.IN_STOCK, InventoryStatus.IN_STOCK,
-                InventoryStatus.LOW_STOCK, InventoryStatus.IN_STOCK, InventoryStatus.OUT_OF_STOCK,
-                InventoryStatus.IN_STOCK, InventoryStatus.LOW_STOCK};
+                InventoryStatus.WARNING, InventoryStatus.IN_STOCK, InventoryStatus.DANGER,
+                InventoryStatus.IN_STOCK, InventoryStatus.WARNING};
         List<Inventory> stock = new ArrayList<>();
         for (int i = 0; i < prods.size(); i++) {
             stock.add(new Inventory(prods.get(i), pattern[i % pattern.length]));

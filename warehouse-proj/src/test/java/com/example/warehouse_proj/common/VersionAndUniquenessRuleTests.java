@@ -1,5 +1,9 @@
 package com.example.warehouse_proj.common;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.example.warehouse_proj.stock.StockService;
+import com.example.warehouse_proj.stock.StockMovementRepository;
+import com.example.warehouse_proj.identity.AppUserRepository;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.howsold.HowSoldRepository;
 import com.example.warehouse_proj.inventory.Inventory;
@@ -7,7 +11,6 @@ import com.example.warehouse_proj.inventory.InventoryDtos;
 import com.example.warehouse_proj.inventory.InventoryRepository;
 import com.example.warehouse_proj.inventory.InventoryService;
 import com.example.warehouse_proj.inventory.InventoryStatus;
-import com.example.warehouse_proj.notification.NotificationService;
 import com.example.warehouse_proj.product.Product;
 import com.example.warehouse_proj.product.ProductRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +37,8 @@ class VersionAndUniquenessRuleTests {
     private final ProductRepository products = mock(ProductRepository.class);
     private final InventoryService service = new InventoryService(inventories, products,
             mock(HowSoldRepository.class), mock(AuditLogService.class), new PaginationService(),
-            mock(NotificationService.class));
+            new StockService(inventories, mock(StockMovementRepository.class), mock(AppUserRepository.class),
+                    mock(ApplicationEventPublisher.class)));
     private final Product product = new Product("Wireless Mouse", BigDecimal.TEN);
 
     @AfterEach
@@ -57,7 +61,7 @@ class VersionAndUniquenessRuleTests {
     }
 
     private InventoryDtos.Request request(Product of, int quantity) {
-        return new InventoryDtos.Request(of.getId(), InventoryStatus.IN_STOCK, quantity, 0, null);
+        return new InventoryDtos.Request(of.getId(), quantity, 0, null, false);
     }
 
     @Test

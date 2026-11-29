@@ -3,8 +3,8 @@ import { z } from 'zod'
 export const NOTIFICATION_TYPES = [
   'ORDER_CREATED',
   'ORDER_STATUS_CHANGED',
-  'LOW_STOCK',
-  'OUT_OF_STOCK',
+  'STOCK_WARNING',
+  'STOCK_DANGER',
   'REORDER_RECEIVED',
   'GENERAL',
 ] as const

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CrudPage from '../components/CrudPage.tsx'
 import type { Column } from '../components/DataTable.tsx'
@@ -8,13 +8,13 @@ import StatusBadge from '../components/StatusBadge.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import {
-  REORDER_STATUSES,
   reorderInputSchema,
   reorderSchema,
   type Reorder,
   type ReorderFormValues,
   type ReorderInput,
 } from '../schemas/reorder.ts'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { supplierSchema, type Supplier } from '../schemas/supplier.ts'
 import { unitOfMeasureSchema, type UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
 import { keptDeleted, withDeleted } from '../utils/deleted.ts'
@@ -29,9 +29,12 @@ const emptyValues: ReorderFormValues = {
   status: 'DRAFT',
 }
 
-const statusOptions = REORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
 
 export default function Reorders() {
+  // Receiving a reorder changes stock, so this also catches reorders received elsewhere.
+  const [changes, setChanges] = useState(0)
+  useStockUpdates(() => setChanges((n) => n + 1))
+
   // Only used to name and offer suppliers and products, so a failure here just leaves the dropdowns empty.
   const { items: suppliers } = useCrud<Supplier>('/api/suppliers', { schema: supplierSchema })
   const { items: products } = useCrud<Product>('/api/products', { schema: productSchema })
@@ -111,7 +114,17 @@ export default function Reorders() {
       ),
     },
     { name: 'expectedDate', label: 'Expected delivery date (optional)', type: 'date' },
-    { name: 'status', label: 'Status', type: 'select', placeholder: 'Select a status', options: statusOptions },
+    {
+      name: 'status',
+      label: 'Status',
+      type: 'select',
+      placeholder: 'Select a status',
+      // Only the reorder's own status and the ones it may move to.
+      options: (editing ? [editing.status, ...editing.nextStatuses] : []).map((status) => ({
+        value: status,
+        label: titleCase(status),
+      })),
+    },
   ]
 
   return (
@@ -123,7 +136,8 @@ export default function Reorders() {
           Details
         </Link>
       )}
-      subtitle="Requests to suppliers for more stock. Marking one received puts low or out-of-stock items back in stock."
+      refreshKey={changes}
+      subtitle="Requests to suppliers for more stock. Marking one received adds its quantity to stock."
       singular="reorder"
       resource="/api/reorders"
       schema={reorderSchema}

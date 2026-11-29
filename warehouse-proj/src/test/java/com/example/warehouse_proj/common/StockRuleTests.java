@@ -1,5 +1,9 @@
 package com.example.warehouse_proj.common;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.example.warehouse_proj.stock.StockService;
+import com.example.warehouse_proj.stock.StockMovementRepository;
+import com.example.warehouse_proj.identity.AppUserRepository;
 import com.example.warehouse_proj.analytics.AnalyticsDtos;
 import com.example.warehouse_proj.analytics.OrderInventoryTrendService;
 import com.example.warehouse_proj.audit.AuditLogService;
@@ -86,8 +90,8 @@ class StockRuleTests {
     // ---- a removed supplier-product link -----------------------------------------------
 
     private ReorderService reorderService() {
-        return new ReorderService(reorders, mock(SupplierRepository.class), products, supplierProducts, inventories,
-                howSolds, audit, pagination, notifications);
+        return new ReorderService(reorders, mock(SupplierRepository.class), products, supplierProducts,
+                stockService(), conversions, howSolds, audit, pagination, notifications);
     }
 
     private Reorder reorderWithoutALink(ReorderStatus status) {
@@ -145,8 +149,13 @@ class StockRuleTests {
         return product;
     }
 
+    private StockService stockService() {
+        return new StockService(inventories, mock(StockMovementRepository.class), mock(AppUserRepository.class),
+            mock(ApplicationEventPublisher.class));
+    }
+
     private InventoryService inventoryService() {
-        return new InventoryService(inventories, products, howSolds, audit, pagination, notifications);
+        return new InventoryService(inventories, products, howSolds, audit, pagination, stockService());
     }
 
     private Inventory stock(Product of, int quantity, int minimum) {
@@ -162,7 +171,7 @@ class StockRuleTests {
         Inventory inventory = stock(deletedProduct(), 10, 2);
 
         InventoryDtos.Response saved = inventoryService().update(inventory.getId(),
-                new InventoryDtos.Request(product.getId(), InventoryStatus.DISCONTINUED, 4, 0, null));
+                new InventoryDtos.Request(product.getId(), 4, 0, null, true));
 
         assertEquals(4, saved.baseQuantity());
         assertEquals("Wireless Mouse", saved.productName());
@@ -177,10 +186,10 @@ class StockRuleTests {
         SupplierRepository suppliers = mock(SupplierRepository.class);
         when(suppliers.findByIdAndActiveTrue(supplier.getId())).thenReturn(Optional.of(supplier));
         ReorderService reorderService = new ReorderService(reorders, suppliers, products, supplierProducts,
-                inventories, howSolds, audit, pagination, notifications);
+                stockService(), conversions, howSolds, audit, pagination, notifications);
 
         assertStatus(HttpStatus.NOT_FOUND, () -> inventoryService()
-                .create(new InventoryDtos.Request(deleted, InventoryStatus.IN_STOCK, 1, 0, null)));
+                .create(new InventoryDtos.Request(deleted, 1, 0, null, false)));
         assertStatus(HttpStatus.NOT_FOUND, () -> reorderService.create(reorderRequest(ReorderStatus.DRAFT)));
         assertStatus(HttpStatus.NOT_FOUND, () -> orderDetailService()
                 .create(order.getId(), new OrderDetailDtos.Request(deleted, 1, null, null)));

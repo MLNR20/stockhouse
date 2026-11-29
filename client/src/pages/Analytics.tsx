@@ -5,6 +5,7 @@ import ComboBox from '../components/ComboBox.tsx'
 import LineChart from '../components/LineChart.tsx'
 import { Skeleton, TableSkeleton } from '../components/Skeleton.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import { trendSchema, type Trend } from '../schemas/trend.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
@@ -25,6 +26,9 @@ export default function Analytics() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showTable, setShowTable] = useState(false)
+  /** Goes up when stock changes, so the projection is fetched again. */
+  const [changes, setChanges] = useState(0)
+  useStockUpdates(() => setChanges((n) => n + 1))
 
   // Only used for the product filter, so a failure here just leaves "All products".
   const { items: products } = useCrud<Product>('/api/products', { schema: productSchema })
@@ -47,7 +51,7 @@ export default function Analytics() {
     return () => {
       cancelled = true
     }
-  }, [days, productId])
+  }, [days, productId, changes])
 
   return (
     <div>

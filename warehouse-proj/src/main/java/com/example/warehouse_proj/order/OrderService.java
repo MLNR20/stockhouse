@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,6 +37,7 @@ public class OrderService {
     private final NotificationService notifications;
     private final ShipmentRepository shipments;
     private final OrderDetailRepository orderDetails;
+    private final OrderFulfilment fulfilment;
 
     public OrderService(
             OrderRepository orders,
@@ -44,7 +46,9 @@ public class OrderService {
             PaginationService pagination,
             NotificationService notifications,
             ShipmentRepository shipments,
-            OrderDetailRepository orderDetails) {
+            OrderDetailRepository orderDetails,
+            OrderFulfilment fulfilment) {
+        this.fulfilment = fulfilment;
         this.orders = orders;
         this.customers = customers;
         this.audit = audit;
@@ -74,11 +78,15 @@ public class OrderService {
 
     @Transactional
     public OrderDtos.Response create(OrderDtos.Request request) {
+        OrderStatus status = request.status() != null ? request.status() : OrderStatus.PENDING;
+        if (status != OrderStatus.PENDING && status != OrderStatus.CONFIRMED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A new order starts as pending or confirmed");
+        }
         CustomerOrder order = new CustomerOrder(
                 findCustomer(request.customerId()),
                 request.totalPrice(),
                 request.targetDeliveryDate(),
-                request.status() != null ? request.status() : OrderStatus.PENDING);
+                status);
         orders.save(order);
         audit.record(AuditAction.CREATE, ENTITY, order.getId());
         notifications.notifyAllUsers(
@@ -95,7 +103,6 @@ public class OrderService {
     public OrderDtos.Response update(UUID id, OrderDtos.Request request) {
         CustomerOrder order = find(id);
         ExpectedVersion.require(order);
-        OrderStatus previousStatus = order.getStatus();
         // Keeping the customer it already has is always fine, even if that customer was deleted since.
         if (!order.getCustomer().getId().equals(request.customerId())) {
             order.setCustomer(findCustomer(request.customerId()));
@@ -103,27 +110,26 @@ public class OrderService {
         order.setTotalPrice(request.totalPrice());
         order.setTargetDeliveryDate(request.targetDeliveryDate());
         if (request.status() != null) {
-            order.setStatus(request.status());
+            fulfilment.move(order, request.status()); // checks the change and moves the stock
         }
         // Flush so @PreUpdate has set updatedAt before the response is built.
         orders.saveAndFlush(order);
         audit.record(AuditAction.UPDATE, ENTITY, order.getId());
-        if (order.getStatus() != previousStatus) {
-            notifications.notifyAllUsers(
-                    NotificationType.ORDER_STATUS_CHANGED,
-                    "Order status changed",
-                    "Order " + shortId(order) + " for " + customerName(order) + " went from "
-                            + previousStatus + " to " + order.getStatus(),
-                    ENTITY,
-                    order.getId());
-        }
         return OrderDtos.Response.from(order);
     }
 
-    /** Soft delete; refused while the order still has active shipments. */
+    /**
+     * Soft delete; refused while the order still has active shipments, and once it has shipped, because it records
+     * stock that has moved.
+     */
     @Transactional
     public void delete(UUID id) {
         CustomerOrder order = find(id);
+        OrderStatus status = order.getStatus();
+        if (status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED || status == OrderStatus.RETURNED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A " + status.name().toLowerCase(Locale.ROOT) + " order cannot be deleted");
+        }
         if (shipments.existsByCustomerOrderIdAndActiveTrue(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order still has shipments");
         }

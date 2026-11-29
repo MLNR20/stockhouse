@@ -91,6 +91,7 @@ public class OrderDetailService {
     public OrderDetailDtos.Response create(UUID orderId, OrderDetailDtos.Request request) {
         CustomerOrder order = findOrder(orderId);
         requireEditable(order);
+        orders.lockById(orderId); // the order cannot ship while a line is being added
         Product product = findProduct(request.productId());
         if (details.existsByCustomerOrderIdAndProductIdAndActiveTrue(orderId, product.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This product is already on the order; edit its line instead");
@@ -111,6 +112,7 @@ public class OrderDetailService {
         OrderDetail detail = find(id);
         ExpectedVersion.require(detail);
         requireEditable(detail.getCustomerOrder());
+        orders.lockById(detail.getCustomerOrder().getId());
 
         if (!detail.getProduct().getId().equals(request.productId())) {
             Product product = findProduct(request.productId());
@@ -138,6 +140,7 @@ public class OrderDetailService {
     public void delete(UUID id) {
         OrderDetail detail = find(id);
         requireEditable(detail.getCustomerOrder());
+        orders.lockById(detail.getCustomerOrder().getId());
         detail.setActive(false);
         audit.record(AuditAction.DELETE, ENTITY, id);
     }

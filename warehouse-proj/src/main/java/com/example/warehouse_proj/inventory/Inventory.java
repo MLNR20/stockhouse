@@ -33,6 +33,10 @@ public class Inventory extends BaseEntity {
     @Column(name = "minimum_threshold", nullable = false)
     private int minimumThreshold;
 
+    /** Returned goods waiting to be resent or released, in the base unit. Not available to sell. */
+    @Column(name = "held_quantity", nullable = false)
+    private int heldQuantity;
+
     /** The unit the product is sold in (case, pack...); optional. See HowSoldConversion for how units relate. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "how_sold_id")
@@ -68,6 +72,19 @@ public class Inventory extends BaseEntity {
 
     public void setBaseQuantity(int baseQuantity) {
         this.baseQuantity = baseQuantity;
+    }
+
+    public int getHeldQuantity() {
+        return heldQuantity;
+    }
+
+    public void setHeldQuantity(int heldQuantity) {
+        this.heldQuantity = heldQuantity;
+    }
+
+    /** Calculates the level from the quantity and minimum, unless the product is marked discontinued. */
+    public void refreshStatus(boolean discontinued) {
+        status = discontinued ? InventoryStatus.DISCONTINUED : InventoryStatus.of(baseQuantity, minimumThreshold);
     }
 
     public int getMinimumThreshold() {

@@ -14,8 +14,8 @@ const ENTITY_ROUTES: Record<string, string> = {
 const TYPE_DOT: Record<NotificationType, string> = {
   ORDER_CREATED: 'bg-blue-500',
   ORDER_STATUS_CHANGED: 'bg-blue-500',
-  LOW_STOCK: 'bg-amber-500',
-  OUT_OF_STOCK: 'bg-red-500',
+  STOCK_WARNING: 'bg-amber-500',
+  STOCK_DANGER: 'bg-red-500',
   REORDER_RECEIVED: 'bg-green-500',
   GENERAL: 'bg-slate-400',
 }

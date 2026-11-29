@@ -66,7 +66,7 @@ public class ReorderSeeder implements ApplicationRunner {
             int n = 0;
             for (Inventory inventory : stock) {
                 InventoryStatus s = inventory.getStatus();
-                if (s != InventoryStatus.LOW_STOCK && s != InventoryStatus.OUT_OF_STOCK) {
+                if (s != InventoryStatus.WARNING && s != InventoryStatus.DANGER) {
                     continue;
                 }
                 Optional<SupplierProduct> link = firstLink(inventory);
@@ -77,7 +77,7 @@ public class ReorderSeeder implements ApplicationRunner {
                 created.add(new Reorder(
                         link.get().getSupplier(),
                         inventory.getProduct(),
-                        s == InventoryStatus.OUT_OF_STOCK ? 200 : 120,
+                        s == InventoryStatus.DANGER ? 200 : 120,
                         today.plusDays(4L + n * 3L),
                         ordered ? ReorderStatus.ORDERED : ReorderStatus.DRAFT));
                 n++;

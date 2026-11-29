@@ -4,7 +4,7 @@ import type { FieldConfig } from '../components/EntityFormModal.tsx'
 import RecordFormPage from '../components/RecordFormPage.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import {
-  ORDER_STATUSES,
+  NEW_ORDER_STATUSES,
   orderInputSchema,
   orderSchema,
   type OrderFormValues,
@@ -15,7 +15,7 @@ import { titleCase } from '../utils/format.ts'
 
 const emptyValues: OrderFormValues = { customerId: '', totalPrice: '', targetDeliveryDate: '', status: 'PENDING' }
 
-const statusOptions = ORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
+const statusOptions = NEW_ORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
 
 /** Add an order on its own page, laid out like the order's detail page; its items are added right after saving. */
 export default function OrderNew() {

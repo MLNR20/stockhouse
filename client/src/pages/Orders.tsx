@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CrudPage from '../components/CrudPage.tsx'
 import type { Column } from '../components/DataTable.tsx'
@@ -7,22 +7,24 @@ import RecordName from '../components/RecordName.tsx'
 import StatusBadge from '../components/StatusBadge.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import {
-  ORDER_STATUSES,
   orderInputSchema,
   orderSchema,
   type Order,
   type OrderFormValues,
   type OrderInput,
 } from '../schemas/order.ts'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { customerLookupSchema, type CustomerLookup } from '../schemas/shipment.ts'
 import { keptDeleted } from '../utils/deleted.ts'
 import { formatDate, formatMoney, humanize, shortId, titleCase } from '../utils/format.ts'
 
 const emptyValues: OrderFormValues = { customerId: '', totalPrice: '', targetDeliveryDate: '', status: 'PENDING' }
 
-const statusOptions = ORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
-
 export default function Orders() {
+  // A status change moves stock, so this also catches orders changed elsewhere.
+  const [changes, setChanges] = useState(0)
+  useStockUpdates(() => setChanges((n) => n + 1))
+
   // Only used to offer customers, so a failure here just leaves the dropdown empty.
   const { items: customers } = useCrud<CustomerLookup>('/api/customers', { schema: customerLookupSchema })
 
@@ -75,12 +77,23 @@ export default function Orders() {
     },
     { name: 'totalPrice', label: 'Total price (₱)' },
     { name: 'targetDeliveryDate', label: 'Target delivery date', type: 'date' },
-    { name: 'status', label: 'Status', type: 'select', placeholder: 'Select a status', options: statusOptions },
+    {
+      name: 'status',
+      label: 'Status',
+      type: 'select',
+      placeholder: 'Select a status',
+      // Only the order's own status and the ones it may move to.
+      options: (editing ? [editing.status, ...editing.nextStatuses] : []).map((status) => ({
+        value: status,
+        label: titleCase(status),
+      })),
+    },
   ]
 
   return (
     <CrudPage<Order, OrderFormValues, OrderInput>
       title="Orders"
+      refreshKey={changes}
       addTo="/orders/new"
       subtitle="Customer orders: what they cost, when they are due and where they stand."
       rowActions={(o) => (

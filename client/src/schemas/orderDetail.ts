@@ -27,6 +27,8 @@ export const orderDetailSchema = z.object({
   availableQuantity: z.number(),
   /** Whether availableQuantity covers baseQuantityNeeded. */
   inStock: z.boolean(),
+  /** Base units taken from stock for this line (or held, if returned); null while nothing is taken. */
+  stockTaken: z.number().nullable(),
   ...timestampFields,
 })
 

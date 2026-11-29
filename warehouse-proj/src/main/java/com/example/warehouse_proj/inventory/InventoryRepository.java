@@ -4,7 +4,9 @@ import com.example.warehouse_proj.analytics.InventoryStatusStat;
 import com.example.warehouse_proj.common.BaseRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -36,6 +38,11 @@ public interface InventoryRepository extends BaseRepository<Inventory> {
             where i.active = true
             group by i.status""")
     List<InventoryStatusStat> statusStats();
+
+    /** The product's record with a row lock held until the transaction ends, for changing its stock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Inventory i where i.product.id = :productId and i.active = true")
+    Optional<Inventory> lockByProductId(@Param("productId") UUID productId);
 
     /** One record per product. */
     boolean existsByProductIdAndActiveTrue(UUID productId);

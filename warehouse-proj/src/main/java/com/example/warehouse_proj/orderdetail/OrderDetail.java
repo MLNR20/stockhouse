@@ -40,6 +40,10 @@ public class OrderDetail extends BaseEntity {
     @JoinColumn(name = "how_sold_id")
     private HowSold howSold;
 
+    /** Base units taken from stock when the order shipped; null while nothing is taken. */
+    @Column(name = "base_quantity_taken")
+    private Integer stockTaken;
+
     protected OrderDetail() {
     }
 
@@ -48,6 +52,14 @@ public class OrderDetail extends BaseEntity {
         this.product = product;
         this.quantity = quantity;
         this.salesPrice = salesPrice;
+    }
+
+    public Integer getStockTaken() {
+        return stockTaken;
+    }
+
+    public void setStockTaken(Integer stockTaken) {
+        this.stockTaken = stockTaken;
     }
 
     public CustomerOrder getCustomerOrder() {

@@ -9,6 +9,7 @@ import com.example.warehouse_proj.common.PaginationService;
 import com.example.warehouse_proj.employee.WarehouseEmployee;
 import com.example.warehouse_proj.employee.WarehouseEmployeeRepository;
 import com.example.warehouse_proj.order.CustomerOrder;
+import com.example.warehouse_proj.order.OrderFulfilment;
 import com.example.warehouse_proj.order.OrderRepository;
 import com.example.warehouse_proj.order.OrderStatus;
 import com.example.warehouse_proj.truck.Truck;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -37,6 +39,7 @@ public class ShipmentService {
     private final WarehouseEmployeeRepository employees;
     private final AuditLogService audit;
     private final PaginationService pagination;
+    private final OrderFulfilment fulfilment;
 
     public ShipmentService(
             ShipmentRepository shipments,
@@ -44,7 +47,9 @@ public class ShipmentService {
             TruckRepository trucks,
             WarehouseEmployeeRepository employees,
             AuditLogService audit,
-            PaginationService pagination) {
+            PaginationService pagination,
+            OrderFulfilment fulfilment) {
+        this.fulfilment = fulfilment;
         this.shipments = shipments;
         this.orders = orders;
         this.trucks = trucks;
@@ -95,6 +100,9 @@ public class ShipmentService {
                 request.status() != null ? request.status() : ShipmentStatus.SCHEDULED);
         shipments.save(shipment);
         audit.record(AuditAction.CREATE, ENTITY, shipment.getId());
+        if (shipment.getStatus() == ShipmentStatus.IN_TRANSIT) {
+            dispatch(order);
+        }
         return ShipmentDtos.Response.from(shipment);
     }
 
@@ -102,6 +110,9 @@ public class ShipmentService {
     public ShipmentDtos.Response update(UUID id, ShipmentDtos.Request request) {
         Shipment shipment = find(id);
         ExpectedVersion.require(shipment);
+
+        ShipmentStatus previousStatus = shipment.getStatus();
+        boolean newOrder = !shipment.getCustomerOrder().getId().equals(request.orderId());
 
         // Only re-check an order or truck that is being changed: an existing shipment must stay editable
         // even if its truck later went into maintenance or its order was cancelled.
@@ -120,6 +131,10 @@ public class ShipmentService {
         if (request.status() != null) {
             shipment.setStatus(request.status());
         }
+        if (shipment.getStatus() == ShipmentStatus.IN_TRANSIT
+                && (previousStatus != ShipmentStatus.IN_TRANSIT || newOrder)) {
+            dispatch(shipment.getCustomerOrder());
+        }
         // Flush so @PreUpdate has set updatedAt before the response is built.
         shipments.saveAndFlush(shipment);
         audit.record(AuditAction.UPDATE, ENTITY, shipment.getId());
@@ -134,9 +149,28 @@ public class ShipmentService {
     }
 
     private static void requireShippable(CustomerOrder order) {
-        if (order.getStatus() == OrderStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A cancelled order cannot be shipped");
+        if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.DELIVERED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A " + order.getStatus().name().toLowerCase(Locale.ROOT) + " order cannot be shipped");
         }
+    }
+
+    /**
+     * A shipment is on the road: a confirmed or returned order becomes shipped (taking or resending its stock). An
+     * order that has already shipped is left as it is; any other order cannot go out.
+     */
+    private void dispatch(CustomerOrder order) {
+        OrderStatus status = order.getStatus();
+        if (status == OrderStatus.SHIPPED) {
+            return;
+        }
+        if (status != OrderStatus.CONFIRMED && status != OrderStatus.RETURNED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, status == OrderStatus.PENDING
+                    ? "Confirm the order before it can be shipped"
+                    : "A " + status.name().toLowerCase(Locale.ROOT) + " order cannot be shipped");
+        }
+        fulfilment.move(order, OrderStatus.SHIPPED);
+        audit.record(AuditAction.UPDATE, "Order", order.getId());
     }
 
     private static void requireUsable(Truck truck) {

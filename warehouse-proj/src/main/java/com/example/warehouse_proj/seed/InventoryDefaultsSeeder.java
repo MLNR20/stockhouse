@@ -55,8 +55,8 @@ public class InventoryDefaultsSeeder implements ApplicationRunner {
                 int threshold = 20 + (i % 4) * 10;
                 int quantity = switch (inventory.getStatus()) {
                     case IN_STOCK -> threshold + 30 + random.nextInt(300);
-                    case LOW_STOCK -> Math.max(1, threshold - 5 - random.nextInt(10)); // below the threshold
-                    case OUT_OF_STOCK -> 0;
+                    case WARNING -> threshold - random.nextInt(10); // at or under the minimum, over half of it
+                    case DANGER -> 0;
                     case DISCONTINUED -> random.nextInt(10);
                 };
                 inventory.setMinimumThreshold(threshold);

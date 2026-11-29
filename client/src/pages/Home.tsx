@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import { api } from '../api.ts'
 import { BarList, ChartCard, ColumnChart, StatCard, StatIcon } from '../components/AnalyticsWidgets.tsx'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { analyticsSchema, type Analytics } from '../schemas/analytics.ts'
 import { formatMoney } from '../utils/format.ts'
 import { DashboardSkeleton } from '../components/Skeleton.tsx'
@@ -54,13 +55,14 @@ const ORDER_STATUS_COLORS: Record<string, string> = {
   CONFIRMED: 'bg-blue-500',
   SHIPPED: 'bg-indigo-500',
   DELIVERED: 'bg-green-500',
+  RETURNED: 'bg-orange-500',
   CANCELLED: 'bg-slate-400',
 }
 
 const INVENTORY_STATUS_COLORS: Record<string, string> = {
   IN_STOCK: 'bg-green-500',
-  LOW_STOCK: 'bg-amber-400',
-  OUT_OF_STOCK: 'bg-red-500',
+  WARNING: 'bg-amber-400',
+  DANGER: 'bg-red-500',
   DISCONTINUED: 'bg-slate-400',
 }
 
@@ -90,6 +92,7 @@ export default function Home() {
   useEffect(() => {
     void load()
   }, [load])
+  useStockUpdates(() => void load())
 
   return (
     <div>
@@ -137,7 +140,7 @@ export default function Home() {
               <StatCard
                 label="Revenue"
                 value={formatMoney(data.orders.revenue)}
-                hint="All orders except cancelled"
+                hint="All orders except cancelled and returned"
                 icon={ICONS.revenue}
               />
               <StatCard

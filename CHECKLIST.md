@@ -2,11 +2,11 @@
 
 We take one step at a time, in order. A box is ticked only when the step works and its "Done when" check has passed.
 
-## Decisions to confirm first
+## Decisions
 
-Each has a proposed answer. Change any of them before the step that uses it.
+All settled, and built as described.
 
-- [ ] **D1. Stock levels** (step 2). "Minimum" is the record's minimum threshold, and quantities are in base units.
+- [x] **D1. Stock levels** (step 2). "Minimum" is the record's minimum threshold, and quantities are in base units.
 
   | Status | Rule | Example with minimum 20 |
   |---|---|---|
@@ -16,9 +16,9 @@ Each has a proposed answer. Change any of them before the step that uses it.
 
   With a minimum of 0, only 0 is Danger. Discontinued stays a manual setting.
 
-- [ ] **D2. What subtracts stock** (step 4). The order becoming **Shipped**, set by hand or by one of its shipments going In transit. Cancelling a shipment alone does not change stock.
+- [x] **D2. What subtracts stock** (step 4). The order becoming **Shipped**, set by hand or by one of its shipments going In transit. Cancelling a shipment alone does not change stock.
 
-- [ ] **D3. Allowed order status changes** (step 3). "Returned" is new.
+- [x] **D3. Allowed order status changes** (step 3). A returned order is put on hold and can be resent.
 
   | From | Can change to | Stock |
   |---|---|---|
@@ -28,106 +28,110 @@ Each has a proposed answer. Change any of them before the step that uses it.
   | Confirmed | Shipped | **subtract** |
   | Confirmed | Cancelled | none |
   | Shipped | Delivered | none |
-  | Shipped | Cancelled or Returned | **add back** |
-  | Delivered | Returned | **add back** |
-  | Cancelled, Returned | nothing (final) | none |
+  | Shipped | Cancelled | **add back** |
+  | Shipped or Delivered | Returned | **put on hold** |
+  | Returned | Shipped (resend) | **send the held goods** |
+  | Returned | Cancelled | **release the held goods** |
+  | Cancelled | nothing (final) | none |
 
-- [ ] **D4. Orders already shipped or delivered** (step 5). Nothing was ever subtracted for them, so cancelling or returning one adds nothing back. Correct their stock by hand if goods really come back.
+- [x] **D4. Orders already shipped or delivered** (step 5). Nothing was ever subtracted for them, so changing them moves no stock. Correct their stock by hand if goods really come back.
 
 - [x] **D5. One inventory record per product** (done), so there is only one place to subtract from and add to. Existing duplicates are merged.
 
-- [ ] **D6. Returns are whole orders** (step 5). Returning only some items comes later.
+- [x] **D6. Returns are whole orders** (step 5). Returning only some items comes later.
 
-## Part A: stock flow (current focus)
+## Part A: stock flow
 
 ### Step 0. Safe place to test
 
 Starting the backend applies new migrations to whatever database `.env` points at.
 
 - [ ] Point `.env` at a development copy of the database
-- [ ] Start the backend and frontend once, before any change, to confirm both run
+- [ ] Start the backend and frontend once to confirm both run on your data
 
-**Done when:** the app runs against a database that is safe to change.
+**Done when:** the app runs against a database that is safe to change. (Everything below was checked on a temporary database.)
 
 ### Step 1. Stock movement history
 
-- [ ] Migration `V26`: table `stock_movements` (product, order or reorder, type, signed base quantity, quantity afterwards)
+- [x] Migration `V26`: table `stock_movements` (order or reorder, type, change to available and held, quantities afterwards, who)
 - [x] Merge duplicate inventory records, then allow only one active record per product (D5, migration `V24`)
-- [ ] One `StockService` that is the only code changing quantities: locks the inventory row, refuses to go below 0, writes the movement
-- [ ] Hand edits on the Inventory page go through it and are recorded as adjustments
-- [ ] Tests: add, subtract, not enough stock, movement recorded
+- [x] One reusable `StockService` is the only code changing quantities: it locks the record, refuses to go below 0 and writes the movement
+- [x] Hand edits on the Inventory page go through it and are recorded
+- [x] A History button on each inventory record
+- [x] Tests: add, subtract, not enough stock, movement recorded
 
-**Done when:** every quantity change leaves a movement row.
+**Done when:** every quantity change leaves a movement row. Checked: the history adds up to the stock.
 
 ### Step 2. In stock, Warning, Danger
 
-- [ ] Replace `LOW_STOCK` with `WARNING` and `OUT_OF_STOCK` with `DANGER` (D1)
-- [ ] Status is calculated from quantity and minimum every time either changes
-- [ ] Migration: recalculate existing inventory rows, and rename the old values in stored notifications (otherwise they fail to load)
-- [ ] Inventory form: remove the status dropdown, keep a "Discontinued" tick box
-- [ ] Alerts fire when a product drops to Warning or Danger, and go only to users who may view inventory
-- [ ] Update colours and labels (`StatusBadge`, dashboard, notification bell) and the three seeders that use the old names
-- [ ] Remove the "set to In stock" shortcut in `ReorderService.onReceived`
-- [ ] Tests: the boundaries (0, half, minimum, minimum + 1, minimum of 0, discontinued)
+- [x] `WARNING` and `DANGER` replace `LOW_STOCK` and `OUT_OF_STOCK` (D1)
+- [x] Status is calculated from quantity and minimum every time either changes
+- [x] Migration recalculates existing rows and renames old alert types
+- [x] Inventory form has a "Discontinued" choice instead of a status dropdown
+- [x] A stock listener alerts people who may view inventory when a product drops to Warning or Danger
+- [x] Colours, labels and sample data updated
+- [x] Tests: the boundaries and discontinued
 
 **Done when:** a product with 0 on hand shows Danger, and no screen or API call can mark it In stock.
 
 ### Step 3. Order status rules
 
-- [ ] Add `RETURNED` (backend, frontend list, badge colour, dashboard colour, and the two seeders that go through every status: `DataSeeder`, `LogisticsSeeder`)
-- [ ] Refuse any change that is not in the D3 table
-- [ ] A new order can only start as Pending or Confirmed
-- [ ] An order with no items cannot be Shipped
-- [ ] A Shipped or Delivered order cannot be deleted
-- [ ] Status dropdowns offer only the allowed next statuses
-- [ ] Returned orders count as closed and are left out of revenue
-- [ ] Tests: every allowed change, and a sample of refused ones
+- [x] `RETURNED` added, with its colour
+- [x] Only the changes in the D3 table are accepted
+- [x] A new order can only start as Pending or Confirmed
+- [x] An order with no items cannot be Shipped
+- [x] A Shipped, Delivered or Returned order cannot be deleted
+- [x] Buttons and dropdowns offer only the allowed next statuses
+- [x] Returned orders count as closed and are left out of revenue
+- [x] Tests: allowed and refused changes
 
 **Done when:** a Delivered order cannot go back to Pending, from the screen or the API.
 
 ### Step 4. Subtract stock when shipped
 
-- [ ] Changing to Shipped subtracts every item, converted to base units (2 cases of 12 = 24)
-- [ ] All or nothing: if any product is short or has no inventory record, nothing changes and the message names it
-- [ ] Never subtracts twice, even if two people click at once
-- [ ] The first shipment going In transit marks its Confirmed order Shipped (D2). Later shipments of a Shipped order subtract nothing more. Shipments of Pending, Cancelled or Returned orders cannot go In transit
-- [ ] No new shipments for Delivered, Cancelled or Returned orders
-- [x] Order lines and the projection round unit conversions the same way (up for orders, whole units only for deliveries)
-- [ ] Tests: ship, ship twice, short stock, mixed units, shipment trigger
+- [x] Changing to Shipped subtracts every item, converted to base units
+- [x] All or nothing: if anything is short, nothing changes and the message names it
+- [x] Never subtracts twice, even when several people ship at once
+- [x] A shipment going In transit ships its Confirmed order, or resends its Returned one
+- [x] No new shipments for Delivered or Cancelled orders
+- [x] Order lines and the projection round unit conversions the same way
+- [x] Tests: ship, ship twice, short stock, mixed units, shipment trigger
 
-**Done when:** shipping 5 of a product with 30 on hand leaves 25, and saving the order again leaves 25. Pending and Confirmed orders never change stock.
+**Done when:** shipping 5 of a product with 30 on hand leaves 25, and saving again leaves 25.
 
-### Step 5. Add stock back when cancelled or returned
+### Step 5. Cancel, return and resend
 
-- [ ] Cancelling or returning a Shipped order, or returning a Delivered one, adds back exactly what the movement history says was taken (not recalculated, so a later conversion change cannot skew it)
-- [ ] Cancelling a Pending or Confirmed order changes nothing
-- [ ] Never adds back twice
-- [ ] Orders shipped before this change add nothing back (D4)
-- [ ] Tests for each of the above
+- [x] Cancelling a Shipped order adds back exactly what was taken
+- [x] A return puts the goods on hold, not available to other orders
+- [x] Resending uses the held goods; cancelling a return releases them
+- [x] Cancelling a Pending or Confirmed order changes nothing
+- [x] Never adds back twice
+- [x] Orders shipped before this change move nothing (D4)
+- [x] Tests for each of the above
 
-**Done when:** 30, ship 5, return gives 30 again. Cancelling an unshipped order leaves 30.
+**Done when:** 30, ship 5, return gives 25 available and 5 held; cancelling the return gives 30 again.
 
 ### Step 6. Receiving a reorder adds stock
 
-- [ ] Marking Received adds the quantity, converted to base units, and the status is recalculated
-- [ ] A product with no inventory record gets one
-- [ ] Only an Ordered reorder can be Received, and only once
+- [x] Marking Received adds the quantity, converted to base units, and the status is recalculated
+- [x] A product with no inventory record gets one
+- [x] Only an Ordered reorder can be Received, and only once
 - [x] An Ordered reorder can still be received or cancelled after its supplier link or unit was removed
-- [ ] Update the confirmation and success messages on the reorder page
-- [ ] Tests: receive at 0, receive in cases, receive twice, draft cannot be received
+- [x] Confirmation and success messages updated
+- [x] Tests: receive at 0, receive in cases, receive twice, draft cannot be received
 
-**Done when:** a product at 0 that receives 5 with a minimum of 20 shows 5 and Danger. Receiving 100 shows In stock.
+**Done when:** a product at 0 that receives 5 with a minimum of 20 shows 5 and Danger. Receiving 120 more shows In stock.
 
 ### Step 7. Live updates
 
-Java's counterpart of SignalR is Spring WebSocket with STOMP. The project already uses it for notifications (`WebSocketConfig`).
+Java's counterpart of SignalR is Spring WebSocket with STOMP.
 
-- [ ] After a stock change is saved, send product, quantity and status to `/user/queue/inventory`, only to users who may view inventory
-- [ ] Share one WebSocket connection between notifications and stock updates
-- [ ] Inventory page, dashboard and order items refresh by themselves
-- [ ] Reload after a reconnect so nothing is missed
+- [x] After a stock change is saved, it is sent to `/user/queue/inventory`, only to users who may view inventory
+- [x] One WebSocket connection shared by notifications and stock updates
+- [x] Inventory, dashboard, analytics, orders, reorders and order items refresh by themselves
+- [x] Reload after a reconnect so nothing is missed
 
-**Done when:** with two browsers open, shipping an order in one changes the quantity and status in the other without a refresh. A refused or rolled-back change sends nothing.
+**Done when:** a change made elsewhere appears on an open screen without a refresh, and a refused change sends nothing.
 
 ## Part B: records that get stuck
 

@@ -5,7 +5,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.example.warehouse_proj.analytics.DayCount;
 import com.example.warehouse_proj.analytics.OrderStatusStat;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,6 +34,14 @@ public interface OrderRepository extends BaseRepository<CustomerOrder> {
 
     @EntityGraph(attributePaths = "customer")
     List<CustomerOrder> findAllByCustomerIdAndActiveTrue(UUID customerId);
+
+    /**
+     * Locks the order's row until the transaction ends. Fails if someone else has changed the order since this
+     * transaction read it.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from CustomerOrder o where o.id = :id")
+    Optional<CustomerOrder> lockById(@Param("id") UUID id);
 
     // ---- analytics -------------------------------------------------------------------------
 

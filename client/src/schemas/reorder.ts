@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { timestampFields } from './timestamps.ts'
 
-export const REORDER_STATUSES = ['DRAFT', 'ORDERED', 'RECEIVED', 'CANCELLED'] as const
+/** A new reorder starts in one of these; later changes follow the reorder's nextStatuses. */
+export const NEW_REORDER_STATUSES = ['DRAFT', 'ORDERED'] as const
 
 /** GET /api/reorders: a request to a supplier for more stock of a product. */
 export const reorderSchema = z.object({
@@ -20,6 +21,8 @@ export const reorderSchema = z.object({
   /** Null when no delivery date was given. */
   expectedDate: z.string().nullable(),
   status: z.string(),
+  /** The statuses this reorder may change to. */
+  nextStatuses: z.array(z.string()),
   ...timestampFields,
 })
 

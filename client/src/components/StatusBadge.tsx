@@ -21,14 +21,15 @@ const TONES: Record<string, string> = {
   PENDING: AMBER,
   CONFIRMED: BLUE,
   SHIPPED: INDIGO,
+  RETURNED: AMBER,
   // supplier reorders (CANCELLED above)
   DRAFT: GRAY,
   ORDERED: BLUE,
   RECEIVED: GREEN,
   // inventory
   IN_STOCK: GREEN,
-  LOW_STOCK: AMBER,
-  OUT_OF_STOCK: RED,
+  WARNING: AMBER,
+  DANGER: RED,
   DISCONTINUED: GRAY,
   // history
   CREATE: GREEN,

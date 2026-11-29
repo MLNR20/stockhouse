@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public final class OrderDtos {
@@ -14,7 +15,10 @@ public final class OrderDtos {
     private OrderDtos() {
     }
 
-    /** status is optional: defaults to PENDING on create, unchanged on update. */
+    /**
+     * status is optional: defaults to PENDING on create (which may also be CONFIRMED), unchanged on update. See
+     * OrderStatus for the changes that are allowed.
+     */
     public record Request(
             @NotNull UUID customerId,
             @NotNull @DecimalMin("0.00") @Digits(integer = 17, fraction = 2) BigDecimal totalPrice,
@@ -31,6 +35,8 @@ public final class OrderDtos {
             BigDecimal totalPrice,
             LocalDate targetDeliveryDate,
             OrderStatus status,
+            StockState stockState,
+            List<OrderStatus> nextStatuses,
             boolean active,
             long version,
             Instant createdAt,
@@ -45,6 +51,8 @@ public final class OrderDtos {
                     o.getTotalPrice(),
                     o.getTargetDeliveryDate(),
                     o.getStatus(),
+                    o.getStockState(),
+                    List.copyOf(o.getStatus().next()),
                     o.isActive(),
                     o.getVersion(),
                     o.getCreatedAt(),

@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { timestampFields } from './timestamps.ts'
 
-export const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] as const
+/** A new order starts in one of these; later changes follow the order's nextStatuses. */
+export const NEW_ORDER_STATUSES = ['PENDING', 'CONFIRMED'] as const
 
 /** GET /api/orders. */
 export const orderSchema = z.object({
@@ -13,6 +14,10 @@ export const orderSchema = z.object({
   totalPrice: z.number(),
   targetDeliveryDate: z.string(),
   status: z.string(),
+  /** NOT_TAKEN, TAKEN, ON_HOLD (returned goods) or UNTRACKED (shipped before stock was tracked). */
+  stockState: z.string(),
+  /** The statuses this order may change to. */
+  nextStatuses: z.array(z.string()),
   ...timestampFields,
 })
 

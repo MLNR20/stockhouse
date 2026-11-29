@@ -33,6 +33,10 @@ public class CustomerOrder extends BaseEntity {
     @Column(nullable = false, length = 20)
     private OrderStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stock_state", nullable = false, length = 20)
+    private StockState stockState;
+
     protected CustomerOrder() {
     }
 
@@ -41,6 +45,17 @@ public class CustomerOrder extends BaseEntity {
         this.totalPrice = totalPrice;
         this.targetDeliveryDate = targetDeliveryDate;
         this.status = status;
+        // An order created already shipped (sample data) never took stock; new orders start before shipping.
+        this.stockState = status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED
+                || status == OrderStatus.RETURNED ? StockState.UNTRACKED : StockState.NOT_TAKEN;
+    }
+
+    public StockState getStockState() {
+        return stockState;
+    }
+
+    public void setStockState(StockState stockState) {
+        this.stockState = stockState;
     }
 
     public Customer getCustomer() {

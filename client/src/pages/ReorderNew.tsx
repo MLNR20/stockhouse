@@ -5,7 +5,7 @@ import RecordFormPage from '../components/RecordFormPage.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import {
-  REORDER_STATUSES,
+  NEW_REORDER_STATUSES,
   reorderInputSchema,
   reorderSchema,
   type ReorderFormValues,
@@ -24,7 +24,7 @@ const emptyValues: ReorderFormValues = {
   status: 'DRAFT',
 }
 
-const statusOptions = REORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
+const statusOptions = NEW_REORDER_STATUSES.map((status) => ({ value: status, label: titleCase(status) }))
 
 /** Add a reorder on its own page, laid out like the reorder's detail page, which opens after saving. */
 export default function ReorderNew() {

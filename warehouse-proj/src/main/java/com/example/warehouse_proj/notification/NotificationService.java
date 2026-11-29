@@ -3,6 +3,7 @@ package com.example.warehouse_proj.notification;
 import com.example.warehouse_proj.common.PageQuery;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PaginationService;
+import com.example.warehouse_proj.identity.AppUser;
 import com.example.warehouse_proj.identity.AppUserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,8 +55,30 @@ public class NotificationService {
     @Transactional
     public void notifyAllUsers(
             NotificationType type, String title, String message, String entityName, UUID entityId) {
-        List<Notification> created = users.findAllByActiveTrue().stream()
-                .map(u -> new Notification(u.getId(), type, title, message, entityName, entityId))
+        send(users.findAllByActiveTrue().stream().map(AppUser::getId).toList(),
+                type, title, message, entityName, entityId);
+    }
+
+    /** Like notifyAllUsers, but only for people whose role holds the permission, e.g. "inventory:view". */
+    @Transactional
+    public void notifyUsersWith(
+            String permission, NotificationType type, String title, String message, String entityName, UUID entityId) {
+        send(usersWith(permission), type, title, message, entityName, entityId);
+    }
+
+    /** Active users whose role holds the permission. */
+    @Transactional(readOnly = true)
+    public List<UUID> usersWith(String permission) {
+        return users.findAllByActiveTrue().stream()
+                .filter(u -> u.getRole() != null && u.getRole().getPermissions().contains(permission))
+                .map(AppUser::getId)
+                .toList();
+    }
+
+    private void send(List<UUID> recipients, NotificationType type, String title, String message, String entityName,
+            UUID entityId) {
+        List<Notification> created = recipients.stream()
+                .map(id -> new Notification(id, type, title, message, entityName, entityId))
                 .toList();
         if (created.isEmpty()) {
             return;

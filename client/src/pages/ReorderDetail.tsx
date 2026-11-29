@@ -8,6 +8,7 @@ import RecordName from '../components/RecordName.tsx'
 import StatusBadge from '../components/StatusBadge.tsx'
 import { conversionSchema, type Conversion } from '../schemas/conversion.ts'
 import { inventorySchema, type Inventory } from '../schemas/inventory.ts'
+import { useStockUpdates } from '../realtime/useStockUpdates.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import { reorderSchema, type Reorder } from '../schemas/reorder.ts'
 import { supplierSchema, type Supplier } from '../schemas/supplier.ts'
@@ -85,13 +86,14 @@ export default function ReorderDetail() {
     setState('loading')
     void load()
   }, [load])
+  useStockUpdates(() => void load())
 
   async function changeStatus(next: 'ORDERED' | 'RECEIVED' | 'CANCELLED') {
     if (!data) return
     const { reorder } = data
     const question =
       next === 'RECEIVED'
-        ? 'Mark this reorder as received? Low and out-of-stock items for the product go back to In Stock.'
+        ? 'Mark this reorder as received? Its quantity is added to stock.'
         : next === 'CANCELLED'
           ? 'Cancel this reorder? It cannot be changed afterwards.'
           : null
@@ -115,7 +117,7 @@ export default function ReorderDetail() {
       )
       setNotice(
         next === 'RECEIVED'
-          ? 'Marked as received. Stock for this product has been updated.'
+          ? 'Marked as received and added to stock.'
           : next === 'ORDERED'
             ? 'Marked as ordered.'
             : 'Reorder cancelled.',
@@ -175,59 +177,6 @@ export default function ReorderDetail() {
         <StatusBadge status={reorder.status} />
       </div>
 
-      {error && (
-        <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          {notice}
-        </p>
-      )}
-
-      {/* Moving the reorder along */}
-      <div className="mb-8 flex flex-wrap items-center gap-3">
-        {reorder.status === 'DRAFT' && (
-          <button
-            type="button"
-            disabled={!canAct}
-            onClick={() => void changeStatus('ORDERED')}
-            className={`${buttonBase} bg-blue-600 text-white hover:bg-blue-700`}
-          >
-            Mark as ordered
-          </button>
-        )}
-        {reorder.status === 'ORDERED' && (
-          <button
-            type="button"
-            disabled={!canAct}
-            onClick={() => void changeStatus('RECEIVED')}
-            className={`${buttonBase} bg-green-600 text-white hover:bg-green-700`}
-          >
-            Mark as received
-          </button>
-        )}
-        {(reorder.status === 'DRAFT' || reorder.status === 'ORDERED') && (
-          <button
-            type="button"
-            disabled={!canAct}
-            onClick={() => void changeStatus('CANCELLED')}
-            className={`${buttonBase} border border-red-300 text-red-700 hover:bg-red-50`}
-          >
-            Cancel reorder
-          </button>
-        )}
-        {(reorder.status === 'RECEIVED' || reorder.status === 'CANCELLED') && (
-          <p className="text-sm text-slate-500">
-            This reorder is {reorder.status.toLowerCase()} and can no longer be changed.
-          </p>
-        )}
-        {!can('reorders:update') && (reorder.status === 'DRAFT' || reorder.status === 'ORDERED') && (
-          <p className="text-sm text-slate-500">Your role cannot change reorders.</p>
-        )}
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Reorder">
           <dl>
@@ -278,7 +227,8 @@ export default function ReorderDetail() {
                     </span>
                   </span>
                   <span className={s.belowMinimum ? 'font-semibold text-red-600' : 'text-slate-700'}>
-                    {s.baseQuantity.toLocaleString()} on hand · minimum {s.minimumThreshold.toLocaleString()}
+                    {s.baseQuantity.toLocaleString()} available · minimum {s.minimumThreshold.toLocaleString()}
+                    {s.heldQuantity > 0 && ` · ${s.heldQuantity.toLocaleString()} on hold`}
                     {s.belowMinimum && ' · low'}
                   </span>
                 </li>
@@ -307,6 +257,60 @@ export default function ReorderDetail() {
             </ul>
           )}
         </Card>
+      </div>
+
+      <hr className="mt-6 border-slate-200" />
+
+      {/* Moving the reorder along comes last; the outcome is shown next to the buttons. */}
+      {error && (
+        <p role="alert" className="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          {notice}
+        </p>
+      )}
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+        {reorder.status === 'DRAFT' && (
+          <button
+            type="button"
+            disabled={!canAct}
+            onClick={() => void changeStatus('ORDERED')}
+            className={`${buttonBase} bg-blue-600 text-white hover:bg-blue-700`}
+          >
+            Mark as ordered
+          </button>
+        )}
+        {reorder.status === 'ORDERED' && (
+          <button
+            type="button"
+            disabled={!canAct}
+            onClick={() => void changeStatus('RECEIVED')}
+            className={`${buttonBase} bg-green-600 text-white hover:bg-green-700`}
+          >
+            Mark as received
+          </button>
+        )}
+        {(reorder.status === 'DRAFT' || reorder.status === 'ORDERED') && (
+          <button
+            type="button"
+            disabled={!canAct}
+            onClick={() => void changeStatus('CANCELLED')}
+            className={`${buttonBase} border border-red-300 text-red-700 hover:bg-red-50`}
+          >
+            Cancel reorder
+          </button>
+        )}
+        {(reorder.status === 'RECEIVED' || reorder.status === 'CANCELLED') && (
+          <p className="text-sm text-slate-500">
+            This reorder is {reorder.status.toLowerCase()} and can no longer be changed.
+          </p>
+        )}
+        {!can('reorders:update') && (reorder.status === 'DRAFT' || reorder.status === 'ORDERED') && (
+          <p className="text-sm text-slate-500">Your role cannot change reorders.</p>
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,10 @@
 package com.example.warehouse_proj.common;
 
+import com.example.warehouse_proj.order.OrderFulfilment;
+import org.springframework.context.ApplicationEventPublisher;
+import com.example.warehouse_proj.stock.StockService;
+import com.example.warehouse_proj.stock.StockMovementRepository;
+import com.example.warehouse_proj.identity.AppUserRepository;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.customer.Customer;
 import com.example.warehouse_proj.customer.CustomerRepository;
@@ -84,8 +89,11 @@ class DeletedReferenceTests {
     private final CustomerRepository customers = mock(CustomerRepository.class);
 
     private OrderService orderService() {
+        OrderDetailRepository lines = mock(OrderDetailRepository.class);
+        OrderFulfilment fulfilment = new OrderFulfilment(
+                orders, lines, mock(HowSoldConversionRepository.class), stockService(), notifications);
         return new OrderService(orders, customers, audit, pagination, notifications,
-                mock(ShipmentRepository.class), mock(OrderDetailRepository.class));
+                mock(ShipmentRepository.class), lines, fulfilment);
     }
 
     private CustomerOrder orderOfADeletedCustomer() {
@@ -140,9 +148,14 @@ class DeletedReferenceTests {
     private final ProductRepository products = mock(ProductRepository.class);
     private final HowSoldRepository howSolds = mock(HowSoldRepository.class);
 
+    private StockService stockService() {
+        return new StockService(inventories, mock(StockMovementRepository.class), mock(AppUserRepository.class),
+            mock(ApplicationEventPublisher.class));
+    }
+
     private InventoryService inventoryService() {
         when(products.findByIdAndActiveTrue(product.getId())).thenReturn(Optional.of(product));
-        return new InventoryService(inventories, products, howSolds, audit, pagination, notifications);
+        return new InventoryService(inventories, products, howSolds, audit, pagination, stockService());
     }
 
     private Inventory inventoryIn(HowSold unit) {
@@ -153,7 +166,7 @@ class DeletedReferenceTests {
     }
 
     private InventoryDtos.Request inventoryRequest(UUID unitId) {
-        return new InventoryDtos.Request(product.getId(), InventoryStatus.IN_STOCK, 7, 2, unitId);
+        return new InventoryDtos.Request(product.getId(), 7, 2, unitId, false);
     }
 
     @Test
@@ -182,8 +195,8 @@ class DeletedReferenceTests {
     private final Supplier supplier = new Supplier("Acme", "555", "sales@example.com");
 
     private ReorderService reorderService() {
-        return new ReorderService(reorders, mock(SupplierRepository.class), products, supplierProducts, inventories,
-                howSolds, audit, pagination, notifications);
+        return new ReorderService(reorders, mock(SupplierRepository.class), products, supplierProducts,
+                stockService(), mock(HowSoldConversionRepository.class), howSolds, audit, pagination, notifications);
     }
 
     @Test

@@ -111,7 +111,7 @@ public class LogisticsSeeder implements ApplicationRunner {
             ShipmentStatus shipmentStatus = switch (order.getStatus()) {
                 case CONFIRMED -> ShipmentStatus.SCHEDULED;
                 case SHIPPED -> ShipmentStatus.IN_TRANSIT;
-                case DELIVERED -> ShipmentStatus.DELIVERED;
+                case DELIVERED, RETURNED -> ShipmentStatus.DELIVERED; // a returned order had arrived
                 case PENDING, CANCELLED -> null;
             };
             if (shipmentStatus == null) {

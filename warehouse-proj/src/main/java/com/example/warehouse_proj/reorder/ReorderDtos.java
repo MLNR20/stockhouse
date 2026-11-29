@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public final class ReorderDtos {
@@ -39,6 +40,7 @@ public final class ReorderDtos {
             boolean howSoldActive,
             LocalDate expectedDate,
             ReorderStatus status,
+            List<ReorderStatus> nextStatuses,
             boolean active,
             long version,
             Instant createdAt,
@@ -57,6 +59,7 @@ public final class ReorderDtos {
                     r.getHowSold() == null || r.getHowSold().isActive(),
                     r.getExpectedDate(),
                     r.getStatus(),
+                    r.getStatus().next(),
                     r.isActive(),
                     r.getVersion(),
                     r.getCreatedAt(),

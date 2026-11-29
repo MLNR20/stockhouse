@@ -97,7 +97,7 @@ public class AnalyticsService {
         BigDecimal openValue = BigDecimal.ZERO;
         for (OrderStatusStat stat : byStatus) {
             total += stat.count();
-            if (stat.status() != OrderStatus.CANCELLED) {
+            if (stat.status() != OrderStatus.CANCELLED && stat.status() != OrderStatus.RETURNED) {
                 revenue = revenue.add(stat.revenue());
             }
             if (!AnalyticsDtos.CLOSED_STATUSES.contains(stat.status())) {

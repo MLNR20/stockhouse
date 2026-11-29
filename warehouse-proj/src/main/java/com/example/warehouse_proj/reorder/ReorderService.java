@@ -8,14 +8,16 @@ import com.example.warehouse_proj.common.PageQuery;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PaginationService;
 import com.example.warehouse_proj.howsold.HowSold;
+import com.example.warehouse_proj.howsold.HowSoldConversionRepository;
+import com.example.warehouse_proj.howsold.UnitConversions;
 import com.example.warehouse_proj.howsold.HowSoldRepository;
-import com.example.warehouse_proj.inventory.Inventory;
-import com.example.warehouse_proj.inventory.InventoryRepository;
-import com.example.warehouse_proj.inventory.InventoryStatus;
 import com.example.warehouse_proj.notification.NotificationService;
 import com.example.warehouse_proj.notification.NotificationType;
 import com.example.warehouse_proj.product.Product;
 import com.example.warehouse_proj.product.ProductRepository;
+import com.example.warehouse_proj.stock.MovementType;
+import com.example.warehouse_proj.stock.StockService;
+import com.example.warehouse_proj.stock.StockSource;
 import com.example.warehouse_proj.supplier.Supplier;
 import com.example.warehouse_proj.supplier.SupplierProductRepository;
 import com.example.warehouse_proj.supplier.SupplierRepository;
@@ -40,7 +42,8 @@ public class ReorderService {
     private final SupplierRepository suppliers;
     private final ProductRepository products;
     private final SupplierProductRepository supplierProducts;
-    private final InventoryRepository inventories;
+    private final StockService stock;
+    private final HowSoldConversionRepository conversions;
     private final HowSoldRepository howSolds;
     private final AuditLogService audit;
     private final PaginationService pagination;
@@ -51,7 +54,8 @@ public class ReorderService {
             SupplierRepository suppliers,
             ProductRepository products,
             SupplierProductRepository supplierProducts,
-            InventoryRepository inventories,
+            StockService stock,
+            HowSoldConversionRepository conversions,
             HowSoldRepository howSolds,
             AuditLogService audit,
             PaginationService pagination,
@@ -61,7 +65,8 @@ public class ReorderService {
         this.suppliers = suppliers;
         this.products = products;
         this.supplierProducts = supplierProducts;
-        this.inventories = inventories;
+        this.stock = stock;
+        this.conversions = conversions;
         this.audit = audit;
         this.pagination = pagination;
         this.notifications = notifications;
@@ -122,6 +127,12 @@ public class ReorderService {
         }
 
         ReorderStatus next = request.status() != null ? request.status() : reorder.getStatus();
+        if (next != reorder.getStatus() && !reorder.getStatus().next().contains(next)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, next == ReorderStatus.RECEIVED
+                    ? "Mark the reorder as ordered before receiving it"
+                    : "A " + reorder.getStatus().name().toLowerCase() + " reorder cannot become "
+                            + next.name().toLowerCase());
+        }
         boolean newSupplier = !reorder.getSupplier().getId().equals(request.supplierId());
         boolean newProduct = !reorder.getProduct().getId().equals(request.productId());
         boolean placingOrder = next == ReorderStatus.ORDERED && reorder.getStatus() != ReorderStatus.ORDERED;
@@ -162,25 +173,21 @@ public class ReorderService {
         audit.record(AuditAction.DELETE, ENTITY, id);
     }
 
-    /**
-     * The stock arrived: any low or out-of-stock inventory record of that product goes back to
-     * IN_STOCK, and everyone is told.
-     */
+    /** The stock arrived: it is added to the product's record, in base units, and everyone is told. */
     private void onReceived(Reorder reorder) {
-        for (Inventory inventory : inventories.findAllByProductIdAndActiveTrue(reorder.getProduct().getId())) {
-            if (inventory.getStatus() == InventoryStatus.LOW_STOCK
-                    || inventory.getStatus() == InventoryStatus.OUT_OF_STOCK) {
-                inventory.setStatus(InventoryStatus.IN_STOCK);
-                audit.record(AuditAction.UPDATE, "Inventory", inventory.getId());
-            }
-        }
+        Product product = reorder.getProduct();
+        UnitConversions.Resolved unit = reorder.getHowSold() == null
+                ? UnitConversions.Resolved.BASE
+                : new UnitConversions(conversions.findAllByActiveTrue()).toBase(product.getId(), reorder.getHowSold());
+        long added = unit.supplied(reorder.getQuantity());
+        stock.add(product, added, MovementType.REORDER_RECEIVED, StockSource.reorder(reorder.getId()));
         notifications.notifyAllUsers(
                 NotificationType.REORDER_RECEIVED,
                 "Reorder received",
                 reorder.getQuantity() + " × "
                         + (reorder.getHowSold() == null ? "" : reorder.getHowSold().getName() + " of ")
-                        + reorder.getProduct().getName() + " received from "
-                        + reorder.getSupplier().getSupplierName(),
+                        + product.getName() + " received from "
+                        + reorder.getSupplier().getSupplierName() + " (" + added + " added to stock)",
                 ENTITY,
                 reorder.getId());
     }

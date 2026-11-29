@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Client } from '@stomp/stompjs'
-import { API_URL, api, ensureFreshAccessToken } from '../api.ts'
+import { api } from '../api.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import { listen } from '../realtime/liveConnection.ts'
 import {
   notificationPageSchema,
   notificationSchema,
@@ -11,9 +11,6 @@ import {
 
 /** How many notifications the bell keeps in memory. */
 const MAX_ITEMS = 50
-
-/** http://host -> ws://host, https://host -> wss://host */
-const WS_URL = `${API_URL.replace(/^http/, 'ws')}/ws`
 
 /**
  * The signed-in user's notifications: loaded over REST, then kept live over STOMP/WebSocket
@@ -44,7 +41,7 @@ export function useNotifications() {
     }
   }, [])
 
-  // Live connection. Re-created when the signed-in user changes so one user never sees another's feed.
+  // Live updates. Re-subscribed when the signed-in user changes so one user never sees another's feed.
   useEffect(() => {
     if (!isAuthenticated) {
       setItems([])
@@ -53,32 +50,23 @@ export function useNotifications() {
       return
     }
 
-    const client = new Client({
-      brokerURL: WS_URL,
-      reconnectDelay: 5000,
-      // The JWT goes in the STOMP CONNECT frame (browsers cannot set headers on a WebSocket
-      // handshake). Fetch a fresh one on every (re)connect so an expired token never loops.
-      beforeConnect: async () => {
-        const token = await ensureFreshAccessToken()
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {}
+    const stop = listen('/user/queue/notifications', {
+      onMessage: (body) => {
+        const parsed = notificationSchema.safeParse(JSON.parse(body))
+        if (!parsed.success) return
+        const incoming = parsed.data
+        setItems((prev) => [incoming, ...prev.filter((n) => n.id !== incoming.id)].slice(0, MAX_ITEMS))
+        if (!incoming.read) setUnread((count) => count + 1)
       },
       onConnect: () => {
         setConnected(true)
         void reload() // catch anything missed while disconnected
-        client.subscribe('/user/queue/notifications', (message) => {
-          const parsed = notificationSchema.safeParse(JSON.parse(message.body))
-          if (!parsed.success) return
-          const incoming = parsed.data
-          setItems((prev) => [incoming, ...prev.filter((n) => n.id !== incoming.id)].slice(0, MAX_ITEMS))
-          if (!incoming.read) setUnread((count) => count + 1)
-        })
       },
-      onWebSocketClose: () => setConnected(false),
+      onDisconnect: () => setConnected(false),
     })
-    client.activate()
     return () => {
       setConnected(false)
-      void client.deactivate()
+      stop()
     }
   }, [isAuthenticated, userId, reload])
 

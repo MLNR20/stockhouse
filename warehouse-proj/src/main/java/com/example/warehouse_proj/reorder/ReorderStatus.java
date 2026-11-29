@@ -17,6 +17,15 @@ public enum ReorderStatus {
         return List.of(DRAFT, ORDERED);
     }
 
+    /** The statuses a reorder may change to from this one. Only an ordered one can be received. */
+    public List<ReorderStatus> next() {
+        return switch (this) {
+            case DRAFT -> List.of(ORDERED, CANCELLED);
+            case ORDERED -> List.of(DRAFT, RECEIVED, CANCELLED);
+            case RECEIVED, CANCELLED -> List.of();
+        };
+    }
+
     public boolean isFinal() {
         return this == RECEIVED || this == CANCELLED;
     }

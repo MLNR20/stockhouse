@@ -16,9 +16,9 @@ public final class AnalyticsDtos {
     }
 
     /**
-     * @param open      orders still in progress (not delivered or cancelled)
+     * @param open      orders still in progress (not delivered, returned or cancelled)
      * @param overdue   open orders whose target delivery date has passed
-     * @param revenue   total price of every order that is not cancelled
+     * @param revenue   total price of every order that is not cancelled or returned
      * @param openValue total price of the open orders
      * @param byStatus  one entry per status, zeros included
      */
@@ -43,7 +43,8 @@ public final class AnalyticsDtos {
     }
 
     /** Statuses that count as "still open". */
-    public static final List<OrderStatus> CLOSED_STATUSES = List.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED);
+    public static final List<OrderStatus> CLOSED_STATUSES =
+            List.of(OrderStatus.DELIVERED, OrderStatus.RETURNED, OrderStatus.CANCELLED);
 
     /** One day of the orders-against-inventory trend; quantities in base units. */
     public record TrendDay(

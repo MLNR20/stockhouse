@@ -13,15 +13,16 @@ public final class InventoryDtos {
     }
 
     /**
-     * baseQuantity and minimumThreshold are optional: 0 on create, unchanged on update when left out.
-     * howSoldId is optional too; null means "not set" (on update it clears the unit).
+     * baseQuantity and minimumThreshold are optional: 0 on create, unchanged on update when left out. howSoldId is
+     * optional too; null means "not set" (on update it clears the unit). The level (status) is calculated, so it is
+     * not sent; discontinued marks a product that is no longer stocked (unchanged on update when left out).
      */
     public record Request(
             @NotNull UUID productId,
-            @NotNull InventoryStatus status,
             @Min(0) @Max(1_000_000) Integer baseQuantity,
             @Min(0) @Max(1_000_000) Integer minimumThreshold,
-            UUID howSoldId) {
+            UUID howSoldId,
+            Boolean discontinued) {
     }
 
     /**
@@ -35,6 +36,7 @@ public final class InventoryDtos {
             boolean productActive,
             InventoryStatus status,
             int baseQuantity,
+            int heldQuantity,
             int minimumThreshold,
             boolean belowMinimum,
             UUID howSoldId,
@@ -53,6 +55,7 @@ public final class InventoryDtos {
                     i.getProduct().isActive(),
                     i.getStatus(),
                     i.getBaseQuantity(),
+                    i.getHeldQuantity(),
                     i.getMinimumThreshold(),
                     i.getBaseQuantity() <= i.getMinimumThreshold(),
                     i.getHowSold() == null ? null : i.getHowSold().getId(),
