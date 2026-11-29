@@ -27,11 +27,15 @@ type Data = {
   conversions: Conversion[]
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+/** One part of the page, set apart from what is above it by a rule. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 p-5">
-      <h2 className="mb-4 text-sm font-semibold text-slate-900">{title}</h2>
-      {children}
+    <section>
+      <hr className="border-slate-200" />
+      <div className="py-5">
+        <h2 className="mb-4 text-sm font-semibold text-slate-900">{title}</h2>
+        {children}
+      </div>
     </section>
   )
 }
@@ -177,8 +181,8 @@ export default function ReorderDetail() {
         <StatusBadge status={reorder.status} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Reorder">
+      <div className="grid gap-x-10 lg:grid-cols-2">
+        <Section title="Reorder">
           <dl>
             <Row label="Product">{productName}</Row>
             <Row label="Supplier">{supplier?.supplierName ?? '—'}</Row>
@@ -190,9 +194,9 @@ export default function ReorderDetail() {
             <Row label="Created">{formatDateTime(reorder.createdAt)}</Row>
             <Row label="Updated">{formatDateTime(reorder.updatedAt)}</Row>
           </dl>
-        </Card>
+        </Section>
 
-        <Card title="Supplier">
+        <Section title="Supplier">
           {supplier ? (
             <dl>
               <Row label="Name">{supplier.supplierName}</Row>
@@ -207,9 +211,9 @@ export default function ReorderDetail() {
           ) : (
             <p className="text-sm text-slate-500">The supplier could not be loaded.</p>
           )}
-        </Card>
+        </Section>
 
-        <Card title="Stock of this product">
+        <Section title="Stock of this product">
           <dl>
             <Row label="Base price">{product ? formatMoney(product.basePrice) : '—'}</Row>
             <Row label="On hand (all records)">{onHand.toLocaleString()}</Row>
@@ -235,9 +239,9 @@ export default function ReorderDetail() {
               ))}
             </ul>
           )}
-        </Card>
+        </Section>
 
-        <Card title="Unit conversions for this product">
+        <Section title="Unit conversions for this product">
           {conversions.length === 0 ? (
             <p className="text-sm text-slate-500">
               This product has no conversions of its own, so the general ones apply.{' '}
@@ -256,10 +260,10 @@ export default function ReorderDetail() {
               ))}
             </ul>
           )}
-        </Card>
+        </Section>
       </div>
 
-      <hr className="mt-6 border-slate-200" />
+      <hr className="border-slate-200" />
 
       {/* Moving the reorder along comes last; the outcome is shown next to the buttons. */}
       {error && (
