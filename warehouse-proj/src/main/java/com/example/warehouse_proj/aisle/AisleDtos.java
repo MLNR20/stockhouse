@@ -16,11 +16,12 @@ public final class AisleDtos {
     }
 
     public record Response(
-            UUID id, UUID warehouseId, String name, boolean active, Instant createdAt, Instant updatedAt) {
+            UUID id, UUID warehouseId, String name, boolean active, long version, Instant createdAt, Instant updatedAt) {
 
         static Response from(Aisle a) {
             return new Response(
                     a.getId(), a.getWarehouse().getId(), a.getName(), a.isActive(),
+                    a.getVersion(),
                     a.getCreatedAt(), a.getUpdatedAt());
         }
     }

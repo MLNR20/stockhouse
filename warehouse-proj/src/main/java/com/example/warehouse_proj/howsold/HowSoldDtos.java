@@ -25,12 +25,13 @@ public final class HowSoldDtos {
             String name,
             int level,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
         static Response from(HowSold h) {
             return new Response(
-                    h.getId(), h.getName(), h.getLevel(), h.isActive(), h.getCreatedAt(), h.getUpdatedAt());
+                    h.getId(), h.getName(), h.getLevel(), h.isActive(), h.getVersion(), h.getCreatedAt(), h.getUpdatedAt());
         }
     }
 }

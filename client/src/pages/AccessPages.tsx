@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api } from '../api.ts'
+import axios from 'axios'
+import { api, ifVersion } from '../api.ts'
 import { loadAccess } from '../auth/accessStore.ts'
 import { usePermissions } from '../auth/usePermissions.ts'
 import { useCrud } from '../hooks/useCrud.ts'
@@ -67,12 +68,18 @@ export default function AccessPages() {
     setNotice(null)
     try {
       for (const role of changedRoles) {
-        await api.put(`/api/access/roles/${role.id}/pages`, { pages: [...draft[role.id]] })
+        await api.put(
+          `/api/access/roles/${role.id}/pages`,
+          { pages: [...draft[role.id]] },
+          ifVersion(role.version),
+        )
       }
       await fetchAll()
       void loadAccess() // in case the signed-in user's own role changed
       setNotice('Page assignment saved.')
     } catch (err) {
+      // Someone else changed a role: start again from what the server has now. Otherwise keep the ticks.
+      if (axios.isAxiosError(err) && err.response?.status === 409) await fetchAll()
       setSaveError(apiErrorMessage(err))
     } finally {
       setSaving(false)

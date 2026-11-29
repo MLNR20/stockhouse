@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.access;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import java.util.Set;
 import com.example.warehouse_proj.common.PaginationService;
 import com.example.warehouse_proj.common.PageResponse;
@@ -84,6 +85,7 @@ public class UserAdminService {
     @Transactional
     public UserResponse update(UUID id, UserRequest request) {
         AppUser user = find(id);
+        ExpectedVersion.require(user);
         String email = request.email().trim().toLowerCase();
         if (!user.getEmail().equalsIgnoreCase(email) && users.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
@@ -168,6 +170,7 @@ public class UserAdminService {
                 u.getEmail(),
                 role == null ? null : role.getId(),
                 role == null ? null : role.getName(),
+                u.getVersion(),
                 u.getCreatedAt(),
                 u.getUpdatedAt());
     }

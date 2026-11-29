@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.access;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.access.AccessDtos.RoleRequest;
 import com.example.warehouse_proj.access.AccessDtos.RoleResponse;
 import com.example.warehouse_proj.audit.AuditAction;
@@ -57,6 +58,7 @@ public class RoleAdminService {
     @Transactional
     public RoleResponse update(UUID id, RoleRequest request) {
         Role role = find(id);
+        ExpectedVersion.require(role);
         String name = request.name().trim();
         if (role.isSystem() && !role.getName().equalsIgnoreCase(name)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A standard role cannot be renamed");
@@ -80,6 +82,7 @@ public class RoleAdminService {
     @Transactional
     public RoleResponse assignPages(UUID id, Set<String> pages) {
         Role role = find(id);
+        ExpectedVersion.require(role);
         if (role.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The admin role always has every page");
         }
@@ -117,6 +120,7 @@ public class RoleAdminService {
                 List.copyOf(new TreeSet<>(role.getPermissions())),
                 List.copyOf(new TreeSet<>(role.getPages())),
                 users.countByRoleIdAndActiveTrue(role.getId()),
+                role.getVersion(),
                 role.getCreatedAt(),
                 role.getUpdatedAt());
     }

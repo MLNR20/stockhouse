@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.common;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,6 +51,12 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, Object>> conflict(DataIntegrityViolationException e) {
         log.warn("Change refused by the database: {}", e.getMostSpecificCause().getMessage());
         return respond(HttpStatus.CONFLICT, "That change clashes with an existing record");
+    }
+
+    /** Another request saved the same record while this one was working on it. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> changed(OptimisticLockingFailureException e) {
+        return respond(HttpStatus.CONFLICT, ExpectedVersion.CHANGED_MESSAGE);
     }
 
     /** Bad JSON, an unknown enum value such as status "WRONG", or an unparseable date. */

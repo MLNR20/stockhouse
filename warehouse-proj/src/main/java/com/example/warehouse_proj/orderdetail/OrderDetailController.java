@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,7 +19,6 @@ import java.util.UUID;
 
 /** Lines of an order live under it for listing and adding, and under /api/order-details for the rest. */
 @RestController
-@RequestMapping("/api")
 public class OrderDetailController {
 
     private final OrderDetailService service;

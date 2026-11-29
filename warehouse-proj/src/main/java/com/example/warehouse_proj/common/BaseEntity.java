@@ -8,13 +8,15 @@ import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.OptimisticLock;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Shared by every model: id, create date, updated date, active flag.
+ * Shared by every model: id, create date, updated date, version, active flag.
  *
  * <p>The id is assigned in the constructor, so Spring Data cannot tell a new entity from a stored one
  * by looking at the id and would call merge() instead of persist(). Implementing Persistable makes
@@ -30,8 +32,15 @@ public abstract class BaseEntity implements Persistable<UUID> {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Not counted as a change by itself: it only ever moves along with another field. */
+    @OptimisticLock(excluded = true)
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    /** Raised by Hibernate on every change; a save based on an older value is refused. See ExpectedVersion. */
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -71,6 +80,10 @@ public abstract class BaseEntity implements Persistable<UUID> {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public long getVersion() {
+        return version == null ? 0 : version;
     }
 
     public boolean isActive() {

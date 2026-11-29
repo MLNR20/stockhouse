@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.employee;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -78,6 +79,7 @@ public class WarehouseEmployeeService {
     @Transactional
     public WarehouseEmployeeDtos.Response update(UUID id, WarehouseEmployeeDtos.Request request) {
         WarehouseEmployee employee = find(id);
+        ExpectedVersion.require(employee);
         employee.setWarehouse(findWarehouse(request.warehouseId()));
         employee.setFirstName(request.firstName().trim());
         employee.setLastName(request.lastName().trim());

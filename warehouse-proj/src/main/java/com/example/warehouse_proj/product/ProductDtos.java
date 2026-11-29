@@ -36,6 +36,7 @@ public final class ProductDtos {
             /** False when the product's category was soft-deleted (it is still shown). True when there is none. */
             boolean categoryActive,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt,
             List<UUID> supplierIds,
@@ -50,6 +51,7 @@ public final class ProductDtos {
                     p.getCategory() == null ? null : p.getCategory().getName(),
                     p.getCategory() == null || p.getCategory().isActive(),
                     p.isActive(),
+                    p.getVersion(),
                     p.getCreatedAt(),
                     p.getUpdatedAt(),
                     suppliers.stream().map(SupplierRef::id).toList(),

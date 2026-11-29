@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.truck;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -73,6 +74,7 @@ public class TruckService {
     @Transactional
     public TruckDtos.Response update(UUID id, TruckDtos.Request request) {
         Truck truck = find(id);
+        ExpectedVersion.require(truck);
         String plate = request.plateNumber().trim();
         if (trucks.existsByPlateNumberIgnoreCaseAndActiveTrueAndIdNot(plate, id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A truck with this plate number already exists");

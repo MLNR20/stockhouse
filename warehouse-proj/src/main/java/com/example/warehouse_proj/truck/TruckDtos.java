@@ -30,6 +30,7 @@ public final class TruckDtos {
             BigDecimal capacityKg,
             TruckStatus status,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -41,6 +42,7 @@ public final class TruckDtos {
                     t.getCapacityKg(),
                     t.getStatus(),
                     t.isActive(),
+                    t.getVersion(),
                     t.getCreatedAt(),
                     t.getUpdatedAt());
         }

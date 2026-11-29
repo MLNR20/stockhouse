@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.reorder;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.BaseEntity;
@@ -114,6 +115,7 @@ public class ReorderService {
     @Transactional
     public ReorderDtos.Response update(UUID id, ReorderDtos.Request request) {
         Reorder reorder = find(id);
+        ExpectedVersion.require(reorder);
         if (reorder.getStatus().isFinal()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "A " + reorder.getStatus().name().toLowerCase() + " reorder can no longer be changed");

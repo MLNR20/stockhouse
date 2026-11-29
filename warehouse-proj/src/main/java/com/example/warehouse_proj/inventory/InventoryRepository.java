@@ -37,6 +37,11 @@ public interface InventoryRepository extends BaseRepository<Inventory> {
             group by i.status""")
     List<InventoryStatusStat> statusStats();
 
+    /** One record per product. */
+    boolean existsByProductIdAndActiveTrue(UUID productId);
+
+    boolean existsByProductIdAndActiveTrueAndIdNot(UUID productId, UUID id);
+
     /** How much of each product is on hand (base quantity summed over its active inventory records). */
     @Query("""
             select new com.example.warehouse_proj.inventory.ProductStock(i.product.id, sum(i.baseQuantity))

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/warehouse-employees")
+@RequestMapping("/warehouse-employees")
 public class WarehouseEmployeeController {
 
     private final WarehouseEmployeeService service;

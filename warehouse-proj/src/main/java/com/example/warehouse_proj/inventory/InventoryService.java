@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.inventory;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -70,7 +71,9 @@ public class InventoryService {
 
     @Transactional
     public InventoryDtos.Response create(InventoryDtos.Request request) {
-        Inventory inventory = new Inventory(findProduct(request.productId()), request.status());
+        Product product = findProduct(request.productId());
+        requireNoRecordFor(product, null);
+        Inventory inventory = new Inventory(product, request.status());
         inventory.setBaseQuantity(request.baseQuantity() != null ? request.baseQuantity() : 0);
         inventory.setMinimumThreshold(request.minimumThreshold() != null ? request.minimumThreshold() : 0);
         inventory.setHowSold(findHowSold(request.howSoldId()));
@@ -83,10 +86,13 @@ public class InventoryService {
     @Transactional
     public InventoryDtos.Response update(UUID id, InventoryDtos.Request request) {
         Inventory inventory = find(id);
+        ExpectedVersion.require(inventory);
         InventoryStatus previousStatus = inventory.getStatus();
         // Keeping the product it already has is always fine, even if that product was deleted since.
         if (!inventory.getProduct().getId().equals(request.productId())) {
-            inventory.setProduct(findProduct(request.productId()));
+            Product product = findProduct(request.productId());
+            requireNoRecordFor(product, id);
+            inventory.setProduct(product);
         }
         inventory.setStatus(request.status());
         if (request.baseQuantity() != null) {
@@ -135,6 +141,17 @@ public class InventoryService {
                     productName + " is out of stock",
                     ENTITY,
                     inventory.getId());
+        }
+    }
+
+    /** A product's stock lives in one record, so there is only one place to read and change it. */
+    private void requireNoRecordFor(Product product, UUID excludeId) {
+        boolean taken = excludeId == null
+                ? inventories.existsByProductIdAndActiveTrue(product.getId())
+                : inventories.existsByProductIdAndActiveTrueAndIdNot(product.getId(), excludeId);
+        if (taken) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    product.getName() + " already has an inventory record. Edit that one instead.");
         }
     }
 

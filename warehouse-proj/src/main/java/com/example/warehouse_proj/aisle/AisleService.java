@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.aisle;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -74,6 +75,7 @@ public class AisleService {
     @Transactional
     public AisleDtos.Response update(UUID id, AisleDtos.Request request) {
         Aisle aisle = find(id);
+        ExpectedVersion.require(aisle);
         aisle.setWarehouse(findWarehouse(request.warehouseId()));
         aisle.setName(request.name().trim());
         // Flush so @PreUpdate has set updatedAt before the response is built.

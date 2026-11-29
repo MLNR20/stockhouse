@@ -32,6 +32,7 @@ public final class CustomerDtos {
             String phoneNumber,
             String address,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -44,6 +45,7 @@ public final class CustomerDtos {
                     c.getPhoneNumber(),
                     c.getAddress(),
                     c.isActive(),
+                    c.getVersion(),
                     c.getCreatedAt(),
                     c.getUpdatedAt());
         }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import axios from 'axios'
 import { z } from 'zod'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api.ts'
+import { api, ifVersion } from '../api.ts'
 import { usePermissions } from '../auth/usePermissions.ts'
 import RecordName from '../components/RecordName.tsx'
 import StatusBadge from '../components/StatusBadge.tsx'
@@ -101,14 +101,18 @@ export default function ReorderDetail() {
     setError(null)
     setNotice(null)
     try {
-      await api.put(`/api/reorders/${reorder.id}`, {
-        supplierId: reorder.supplierId,
-        productId: reorder.productId,
-        quantity: reorder.quantity,
-        howSoldId: reorder.howSoldId,
-        expectedDate: reorder.expectedDate,
-        status: next,
-      })
+      await api.put(
+        `/api/reorders/${reorder.id}`,
+        {
+          supplierId: reorder.supplierId,
+          productId: reorder.productId,
+          quantity: reorder.quantity,
+          howSoldId: reorder.howSoldId,
+          expectedDate: reorder.expectedDate,
+          status: next,
+        },
+        ifVersion(reorder.version),
+      )
       setNotice(
         next === 'RECEIVED'
           ? 'Marked as received. Stock for this product has been updated.'
@@ -118,6 +122,7 @@ export default function ReorderDetail() {
       )
       await load()
     } catch (err) {
+      await load() // show the reorder as it is now, e.g. after someone else changed it
       setError(apiErrorMessage(err))
     } finally {
       setBusy(false)

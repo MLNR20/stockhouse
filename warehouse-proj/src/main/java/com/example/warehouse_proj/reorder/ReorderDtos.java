@@ -40,6 +40,7 @@ public final class ReorderDtos {
             LocalDate expectedDate,
             ReorderStatus status,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -57,6 +58,7 @@ public final class ReorderDtos {
                     r.getExpectedDate(),
                     r.getStatus(),
                     r.isActive(),
+                    r.getVersion(),
                     r.getCreatedAt(),
                     r.getUpdatedAt());
         }

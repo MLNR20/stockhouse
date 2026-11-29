@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.shelfrow;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -73,6 +74,7 @@ public class ShelfRowService {
     @Transactional
     public ShelfRowDtos.Response update(UUID id, ShelfRowDtos.Request request) {
         ShelfRow row = find(id);
+        ExpectedVersion.require(row);
         row.setShelf(findShelf(request.shelfId()));
         row.setName(request.name().trim());
         // Flush so @PreUpdate has set updatedAt before the response is built.

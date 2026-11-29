@@ -14,7 +14,7 @@ import java.util.Set;
 
 /** PDF exports of the active records of each list. The report itself comes from PdfReportFactory. */
 @RestController
-@RequestMapping("/api/reports")
+@RequestMapping("/reports")
 public class ReportController {
 
     private final PdfReportFactory factory;

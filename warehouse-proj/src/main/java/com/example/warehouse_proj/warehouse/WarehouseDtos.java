@@ -14,10 +14,10 @@ public final class WarehouseDtos {
     public record Request(@NotBlank @Size(max = 200) String name) {
     }
 
-    public record Response(UUID id, String name, boolean active, Instant createdAt, Instant updatedAt) {
+    public record Response(UUID id, String name, boolean active, long version, Instant createdAt, Instant updatedAt) {
 
         static Response from(Warehouse w) {
-            return new Response(w.getId(), w.getName(), w.isActive(), w.getCreatedAt(), w.getUpdatedAt());
+            return new Response(w.getId(), w.getName(), w.isActive(), w.getVersion(), w.getCreatedAt(), w.getUpdatedAt());
         }
     }
 }

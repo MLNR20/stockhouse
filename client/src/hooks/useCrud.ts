@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
-import { api } from '../api.ts'
+import { api, ifVersion } from '../api.ts'
 import { apiErrorMessage as errorMessage } from '../utils/apiError.ts'
 
 type Id = string | number
@@ -62,10 +62,10 @@ export function useCrud<T extends { id: Id }, TInput = Omit<T, 'id'>>(
   )
 
   const update = useCallback(
-    async (id: Id, input: Partial<TInput>): Promise<T> => {
+    async (id: Id, input: Partial<TInput>, version?: number): Promise<T> => {
       setError(null)
       try {
-        const { data } = await api.put(`${resource}/${id}`, input)
+        const { data } = await api.put(`${resource}/${id}`, input, ifVersion(version))
         const updated = parseOne(data)
         setItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
         return updated

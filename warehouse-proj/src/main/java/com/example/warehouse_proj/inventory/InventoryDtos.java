@@ -41,6 +41,7 @@ public final class InventoryDtos {
             String howSoldName,
             boolean howSoldActive,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -58,6 +59,7 @@ public final class InventoryDtos {
                     i.getHowSold() == null ? null : i.getHowSold().getName(),
                     i.getHowSold() == null || i.getHowSold().isActive(),
                     i.isActive(),
+                    i.getVersion(),
                     i.getCreatedAt(),
                     i.getUpdatedAt());
         }

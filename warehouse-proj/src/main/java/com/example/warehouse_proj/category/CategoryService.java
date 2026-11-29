@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.category;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.common.ActiveUniqueness;
 import com.example.warehouse_proj.audit.AuditLogService;
@@ -67,6 +68,7 @@ public class CategoryService {
     @Transactional
     public CategoryDtos.Response update(UUID id, CategoryDtos.Request request) {
         Category category = find(id);
+        ExpectedVersion.require(category);
         String name = request.name().trim();
         requireNameFree(name, id);
         category.setName(name);

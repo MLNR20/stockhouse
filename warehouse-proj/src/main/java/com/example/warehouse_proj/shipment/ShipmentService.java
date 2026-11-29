@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.shipment;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -100,6 +101,7 @@ public class ShipmentService {
     @Transactional
     public ShipmentDtos.Response update(UUID id, ShipmentDtos.Request request) {
         Shipment shipment = find(id);
+        ExpectedVersion.require(shipment);
 
         // Only re-check an order or truck that is being changed: an existing shipment must stay editable
         // even if its truck later went into maintenance or its order was cancelled.

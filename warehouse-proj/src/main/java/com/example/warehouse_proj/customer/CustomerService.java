@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.customer;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -63,6 +64,7 @@ public class CustomerService {
     @Transactional
     public CustomerDtos.Response update(UUID id, CustomerDtos.Request request) {
         Customer customer = find(id);
+        ExpectedVersion.require(customer);
         customer.setFirstName(request.firstName().trim());
         customer.setLastName(request.lastName().trim());
         customer.setEmail(request.email().trim());

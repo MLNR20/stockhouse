@@ -23,7 +23,7 @@ import java.util.UUID;
  * so there is no POST. Live delivery is over WebSocket: connect to /ws, subscribe to /user/queue/notifications.
  */
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping("/notifications")
 public class NotificationController {
 
     private final NotificationService service;

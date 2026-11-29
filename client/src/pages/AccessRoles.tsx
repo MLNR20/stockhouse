@@ -9,12 +9,13 @@ import { titleCase } from '../utils/format.ts'
 import { RolesSkeleton } from '../components/Skeleton.tsx'
 
 /** A role being edited (or a blank one being added), kept apart from the saved record until Save. */
-type Draft = { id: string | null; name: string; description: string; permissions: Set<string> }
+type Draft = { id: string | null; version?: number; name: string; description: string; permissions: Set<string> }
 
 const NEW = 'new'
 
 const draftOf = (role: RoleRecord): Draft => ({
   id: role.id,
+  version: role.version,
   name: role.name,
   description: role.description ?? '',
   permissions: new Set(role.permissions),
@@ -28,10 +29,10 @@ export default function AccessRoles() {
   const canUpdate = can('roles:update')
   const canDelete = can('roles:delete')
 
-  const { items: roles, loading, error, create, update, remove } = useCrud<RoleRecord, Record<string, unknown>>(
-    '/api/access/roles',
-    { schema: roleSchema },
-  )
+  const { items: roles, loading, error, fetchAll, create, update, remove } = useCrud<
+    RoleRecord,
+    Record<string, unknown>
+  >('/api/access/roles', { schema: roleSchema })
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [catalogError, setCatalogError] = useState<string | null>(null)
 
@@ -118,12 +119,13 @@ export default function AccessRoles() {
         setDraft(draftOf(created))
         setNotice('Role created. Assign its pages under Page Assignment.')
       } else if (draft.id) {
-        const updated = await update(draft.id, body)
+        const updated = await update(draft.id, body, draft.version)
         setDraft(draftOf(updated))
         setNotice('Role saved.')
         void loadAccess() // in case it is the signed-in user's own role
       }
     } catch (err) {
+      await fetchAll() // so choosing the role again shows it as it is now
       setFormError(apiErrorMessage(err))
     } finally {
       setSaving(false)

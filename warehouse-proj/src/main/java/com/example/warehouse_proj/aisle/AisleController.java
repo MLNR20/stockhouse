@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/aisles")
+@RequestMapping("/aisles")
 public class AisleController {
 
     private final AisleService service;

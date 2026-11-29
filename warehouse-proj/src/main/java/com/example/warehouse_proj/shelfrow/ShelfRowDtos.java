@@ -16,11 +16,12 @@ public final class ShelfRowDtos {
     }
 
     public record Response(
-            UUID id, UUID shelfId, String name, boolean active, Instant createdAt, Instant updatedAt) {
+            UUID id, UUID shelfId, String name, boolean active, long version, Instant createdAt, Instant updatedAt) {
 
         static Response from(ShelfRow r) {
             return new Response(
                     r.getId(), r.getShelf().getId(), r.getName(), r.isActive(),
+                    r.getVersion(),
                     r.getCreatedAt(), r.getUpdatedAt());
         }
     }

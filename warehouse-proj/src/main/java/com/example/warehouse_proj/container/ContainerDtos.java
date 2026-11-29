@@ -17,11 +17,12 @@ public final class ContainerDtos {
     }
 
     public record Response(
-            UUID id, UUID rowId, String name, boolean active, Instant createdAt, Instant updatedAt) {
+            UUID id, UUID rowId, String name, boolean active, long version, Instant createdAt, Instant updatedAt) {
 
         static Response from(Container c) {
             return new Response(
                     c.getId(), c.getShelfRow().getId(), c.getName(), c.isActive(),
+                    c.getVersion(),
                     c.getCreatedAt(), c.getUpdatedAt());
         }
     }
@@ -35,6 +36,7 @@ public final class ContainerDtos {
             UUID productId,
             int quantity,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -45,6 +47,7 @@ public final class ContainerDtos {
                     cp.getProduct().getId(),
                     cp.getQuantity(),
                     cp.isActive(),
+                    cp.getVersion(),
                     cp.getCreatedAt(),
                     cp.getUpdatedAt());
         }

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/rows")
+@RequestMapping("/rows")
 public class ShelfRowController {
 
     private final ShelfRowService service;

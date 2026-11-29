@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.warehouse;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.aisle.AisleRepository;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
@@ -67,6 +68,7 @@ public class WarehouseService {
     @Transactional
     public WarehouseDtos.Response update(UUID id, WarehouseDtos.Request request) {
         Warehouse warehouse = find(id);
+        ExpectedVersion.require(warehouse);
         warehouse.setName(request.name().trim());
         // Flush so @PreUpdate has set updatedAt before the response is built.
         warehouses.saveAndFlush(warehouse);

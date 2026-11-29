@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.orderdetail;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -108,6 +109,7 @@ public class OrderDetailService {
     @Transactional
     public OrderDetailDtos.Response update(UUID id, OrderDetailDtos.Request request) {
         OrderDetail detail = find(id);
+        ExpectedVersion.require(detail);
         requireEditable(detail.getCustomerOrder());
 
         if (!detail.getProduct().getId().equals(request.productId())) {

@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /** Read-only: audit rows are written by the services, never through the API. This is the user history. */
 @RestController
-@RequestMapping("/api/audit-logs")
+@RequestMapping("/audit-logs")
 public class AuditLogController {
 
     private final AuditLogService service;

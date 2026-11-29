@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { api } from '../api.ts'
+import { api, ifVersion } from '../api.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
 
 type Id = string | number
@@ -85,6 +85,8 @@ export function usePagedCrud<T extends { id: Id }, TInput>(
       try {
         await action()
       } catch (err) {
+        // Reload first (someone else may have changed the list), then say what went wrong.
+        await reload()
         setError(apiErrorMessage(err))
         throw err
       }
@@ -99,10 +101,10 @@ export function usePagedCrud<T extends { id: Id }, TInput>(
   )
   /** Resolves to the saved record as the server returned it, or null if it could not be read. */
   const update = useCallback(
-    async (id: Id, input: TInput): Promise<T | null> => {
+    async (id: Id, input: TInput, version?: number): Promise<T | null> => {
       let saved: unknown
       await change(async () => {
-        saved = (await api.put(`${resource}/${id}`, input)).data
+        saved = (await api.put(`${resource}/${id}`, input, ifVersion(version))).data
       })
       return schema.safeParse(saved).data ?? null
     },

@@ -36,6 +36,7 @@ public final class HowSoldConversionDtos {
             String productName,
             boolean productActive,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -53,6 +54,7 @@ public final class HowSoldConversionDtos {
                     c.getProduct() == null ? null : c.getProduct().getName(),
                     c.getProduct() == null || c.getProduct().isActive(),
                     c.isActive(),
+                    c.getVersion(),
                     c.getCreatedAt(),
                     c.getUpdatedAt());
         }

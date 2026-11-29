@@ -34,7 +34,7 @@ Each has a proposed answer. Change any of them before the step that uses it.
 
 - [ ] **D4. Orders already shipped or delivered** (step 5). Nothing was ever subtracted for them, so cancelling or returning one adds nothing back. Correct their stock by hand if goods really come back.
 
-- [ ] **D5. One inventory record per product** (step 1), so there is only one place to subtract from and add to. Existing duplicates are merged.
+- [x] **D5. One inventory record per product** (done), so there is only one place to subtract from and add to. Existing duplicates are merged.
 
 - [ ] **D6. Returns are whole orders** (step 5). Returning only some items comes later.
 
@@ -51,13 +51,13 @@ Starting the backend applies new migrations to whatever database `.env` points a
 
 ### Step 1. Stock movement history
 
-- [ ] Migration `V23`: table `stock_movements` (product, order or reorder, type, signed base quantity, quantity afterwards)
-- [ ] Same migration: merge duplicate inventory records, then allow only one active record per product (D5)
+- [ ] Migration `V26`: table `stock_movements` (product, order or reorder, type, signed base quantity, quantity afterwards)
+- [x] Merge duplicate inventory records, then allow only one active record per product (D5, migration `V24`)
 - [ ] One `StockService` that is the only code changing quantities: locks the inventory row, refuses to go below 0, writes the movement
 - [ ] Hand edits on the Inventory page go through it and are recorded as adjustments
 - [ ] Tests: add, subtract, not enough stock, movement recorded
 
-**Done when:** every quantity change leaves a movement row, and a second record for the same product is refused.
+**Done when:** every quantity change leaves a movement row.
 
 ### Step 2. In stock, Warning, Danger
 
@@ -92,7 +92,7 @@ Starting the backend applies new migrations to whatever database `.env` points a
 - [ ] Never subtracts twice, even if two people click at once
 - [ ] The first shipment going In transit marks its Confirmed order Shipped (D2). Later shipments of a Shipped order subtract nothing more. Shipments of Pending, Cancelled or Returned orders cannot go In transit
 - [ ] No new shipments for Delivered, Cancelled or Returned orders
-- [ ] Order lines and the projection round unit conversions the same way
+- [x] Order lines and the projection round unit conversions the same way (up for orders, whole units only for deliveries)
 - [ ] Tests: ship, ship twice, short stock, mixed units, shipment trigger
 
 **Done when:** shipping 5 of a product with 30 on hand leaves 25, and saving the order again leaves 25. Pending and Confirmed orders never change stock.
@@ -112,7 +112,7 @@ Starting the backend applies new migrations to whatever database `.env` points a
 - [ ] Marking Received adds the quantity, converted to base units, and the status is recalculated
 - [ ] A product with no inventory record gets one
 - [ ] Only an Ordered reorder can be Received, and only once
-- [ ] An Ordered reorder can still be received or cancelled after its supplier link or unit was removed
+- [x] An Ordered reorder can still be received or cancelled after its supplier link or unit was removed
 - [ ] Update the confirmation and success messages on the reorder page
 - [ ] Tests: receive at 0, receive in cases, receive twice, draft cannot be received
 
@@ -141,9 +141,20 @@ Java's counterpart of SignalR is Spring WebSocket with STOMP. The project alread
   - [x] Such a reorder can be marked received (adding the quantity to stock is Part A, step 6)
   - [x] Existing records still show the unit's name, marked "(deleted)"
   - [x] A deleted unit cannot be chosen for anything new
-- [ ] Removing a supplier-product link with an open reorder is refused
-- [ ] Deleting a product handles its inventory records and open order lines
-- [ ] Unit conversions reject duplicates and loops
+- [x] **Removed supplier-product link.** Removing it stays allowed
+  - [x] An open reorder for that pair can still be received or cancelled
+  - [x] A draft cannot be marked ordered, and no new reorder can be made for the pair
+- [x] **Deleted product.** Deleting stays allowed (not while it has open reorders)
+  - [x] Its inventory records and order items can still be edited
+  - [x] It cannot be added to new inventory, orders or reorders, and is not listed in dropdowns
+  - [x] It keeps its unit conversions, so existing orders still convert
+  - [x] Its stock leaves the projection unless an open order still needs it
+- [x] **Unit hierarchy.** Every unit has a level, 1 (highest) to 5 (lowest)
+  - [x] Conversions only go from a higher unit to a lower one, so they cannot loop
+  - [x] One conversion per unit for each product, and one for all products
+  - [x] Existing duplicates and loops are switched off by migration `V23`
+- [x] **Low stock** means at or below the minimum
+- [ ] A deleted product cannot be removed from a container, so the container cannot be deleted
 
 ## Part C: security and access
 
@@ -159,8 +170,10 @@ Java's counterpart of SignalR is Spring WebSocket with STOMP. The project alread
 
 ## Part D: data integrity and scale
 
-- [ ] Two people editing the same record cannot silently overwrite each other (`@Version`)
-- [ ] Database unique rules for truck plates and order items
+- [x] Two people editing the same record cannot silently overwrite each other (`@Version` and `If-Match`)
+- [x] Database unique rules for truck plates, order items and one inventory record per product
+- [x] Rate limiting: 300 requests a minute per account, 60 per address when signed out
+- [x] API versioning: every route is under `/api/v1`
 - [ ] Dropdowns, reports and the projection stop loading whole tables
 - [ ] Old notifications are cleared out
 - [ ] History can page past the latest 500 entries

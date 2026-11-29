@@ -104,52 +104,52 @@ class ApiPermissionsTests {
     @Test
     void signedOutCallersGet401() throws Exception {
         for (String collection : COLLECTIONS) {
-            assertEquals(401, status(null, HttpMethod.GET, "/api/" + collection), collection);
-            assertEquals(401, status(null, HttpMethod.POST, "/api/" + collection), collection);
+            assertEquals(401, status(null, HttpMethod.GET, "/api/v1/" + collection), collection);
+            assertEquals(401, status(null, HttpMethod.POST, "/api/v1/" + collection), collection);
         }
     }
 
     @Test
     void signInAndPasswordResetNeedNoSession() throws Exception {
         for (String path : List.of("login", "refresh", "forgot-password", "reset-password")) {
-            assertEquals(200, status(null, HttpMethod.POST, "/api/auth/" + path), path);
+            assertEquals(200, status(null, HttpMethod.POST, "/api/v1/auth/" + path), path);
         }
-        assertEquals(401, status(null, HttpMethod.GET, "/api/auth/me"));
+        assertEquals(401, status(null, HttpMethod.GET, "/api/v1/auth/me"));
     }
 
     @Test
     void viewersCannotChangeAnything() throws Exception {
         for (String collection : COLLECTIONS) {
-            String base = "/api/" + collection;
+            String base = "/api/v1/" + collection;
             assertEquals(403, status("viewer", HttpMethod.POST, base), "POST " + base);
             assertEquals(403, status("viewer", HttpMethod.PUT, base + "/" + ID), "PUT " + base);
             assertEquals(403, status("viewer", HttpMethod.DELETE, base + "/" + ID), "DELETE " + base);
         }
-        assertEquals(403, status("viewer", HttpMethod.POST, "/api/orders/" + ID + "/details"));
-        assertEquals(403, status("viewer", HttpMethod.PUT, "/api/order-details/" + ID));
-        assertEquals(403, status("viewer", HttpMethod.PUT, "/api/suppliers/" + ID + "/products/" + ID));
-        assertEquals(403, status("viewer", HttpMethod.DELETE, "/api/containers/" + ID + "/products/" + ID));
+        assertEquals(403, status("viewer", HttpMethod.POST, "/api/v1/orders/" + ID + "/details"));
+        assertEquals(403, status("viewer", HttpMethod.PUT, "/api/v1/order-details/" + ID));
+        assertEquals(403, status("viewer", HttpMethod.PUT, "/api/v1/suppliers/" + ID + "/products/" + ID));
+        assertEquals(403, status("viewer", HttpMethod.DELETE, "/api/v1/containers/" + ID + "/products/" + ID));
     }
 
     @Test
     void viewersCannotReadTheAuditLogOrSupplierReport() throws Exception {
-        assertEquals(403, status("viewer", HttpMethod.GET, "/api/audit-logs"));
-        assertEquals(403, status("viewer", HttpMethod.GET, "/api/reports/suppliers.pdf"));
-        assertEquals(200, status("manager", HttpMethod.GET, "/api/audit-logs"));
+        assertEquals(403, status("viewer", HttpMethod.GET, "/api/v1/audit-logs"));
+        assertEquals(403, status("viewer", HttpMethod.GET, "/api/v1/reports/suppliers.pdf"));
+        assertEquals(200, status("manager", HttpMethod.GET, "/api/v1/audit-logs"));
     }
 
     @Test
     void staffWorkOnOrdersButCannotDeleteThemOrEditProducts() throws Exception {
-        assertEquals(200, status("staff", HttpMethod.POST, "/api/orders"));
-        assertEquals(200, status("staff", HttpMethod.POST, "/api/orders/" + ID + "/details"));
-        assertEquals(403, status("staff", HttpMethod.DELETE, "/api/orders/" + ID));
-        assertEquals(403, status("staff", HttpMethod.POST, "/api/products"));
+        assertEquals(200, status("staff", HttpMethod.POST, "/api/v1/orders"));
+        assertEquals(200, status("staff", HttpMethod.POST, "/api/v1/orders/" + ID + "/details"));
+        assertEquals(403, status("staff", HttpMethod.DELETE, "/api/v1/orders/" + ID));
+        assertEquals(403, status("staff", HttpMethod.POST, "/api/v1/products"));
     }
 
     @Test
     void adminMayDoEverythingListed() throws Exception {
         for (String collection : COLLECTIONS) {
-            String base = "/api/" + collection;
+            String base = "/api/v1/" + collection;
             assertEquals(200, status("admin", HttpMethod.GET, base + "/page"), base);
             assertEquals(200, status("admin", HttpMethod.POST, base), base);
             assertEquals(200, status("admin", HttpMethod.DELETE, base + "/" + ID), base);
@@ -158,8 +158,9 @@ class ApiPermissionsTests {
 
     @Test
     void routesWithoutARuleAreRefusedEvenForAdmins() throws Exception {
-        assertEquals(403, status("admin", HttpMethod.GET, "/api/something-new"));
-        assertEquals(403, status("admin", HttpMethod.PATCH, "/api/products/" + ID));
+        assertEquals(403, status("admin", HttpMethod.GET, "/api/v1/something-new"));
+        assertEquals(403, status("admin", HttpMethod.GET, "/api/products"), "the unversioned path is gone");
+        assertEquals(403, status("admin", HttpMethod.PATCH, "/api/v1/products/" + ID));
     }
 
     /** What each screen loads. A role that is given a page must be able to read all of it. */
@@ -192,7 +193,7 @@ class ApiPermissionsTests {
         for (RoleDefinition role : AccessCatalog.standardRoles()) {
             for (String page : role.pages()) {
                 for (String path : reads.getOrDefault(page, List.of())) {
-                    assertEquals(200, status(role.name(), HttpMethod.GET, "/api/" + path),
+                    assertEquals(200, status(role.name(), HttpMethod.GET, "/api/v1/" + path),
                             role.name() + " on " + page + " reading " + path);
                 }
             }

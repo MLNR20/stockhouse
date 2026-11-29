@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.identity;
 
+import org.hibernate.annotations.OptimisticLock;
 import com.example.warehouse_proj.access.Role;
 import com.example.warehouse_proj.common.BaseEntity;
 import jakarta.persistence.Column;
@@ -29,16 +30,20 @@ public class AppUser extends BaseEntity {
     private String passwordHash;
 
     /** Store a hash of the refresh token rather than the raw token. */
+    @OptimisticLock(excluded = true)
     @Column(name = "refresh_token", length = 512)
     private String refreshToken;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "refresh_token_expires_at")
     private Instant refreshTokenExpiresAt;
 
     /** Hash of the pending password-reset token, if one was requested. */
+    @OptimisticLock(excluded = true)
     @Column(name = "reset_token_hash", length = 64)
     private String resetTokenHash;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "reset_token_expires_at")
     private Instant resetTokenExpiresAt;
 

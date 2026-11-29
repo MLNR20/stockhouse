@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.container;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -77,6 +78,7 @@ public class ContainerService {
     @Transactional
     public ContainerDtos.Response update(UUID id, ContainerDtos.Request request) {
         Container container = find(id);
+        ExpectedVersion.require(container);
         container.setShelfRow(findRow(request.rowId()));
         container.setName(request.name().trim());
         // Flush so @PreUpdate has set updatedAt before the response is built.

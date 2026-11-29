@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.order;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -93,6 +94,7 @@ public class OrderService {
     @Transactional
     public OrderDtos.Response update(UUID id, OrderDtos.Request request) {
         CustomerOrder order = find(id);
+        ExpectedVersion.require(order);
         OrderStatus previousStatus = order.getStatus();
         // Keeping the customer it already has is always fine, even if that customer was deleted since.
         if (!order.getCustomer().getId().equals(request.customerId())) {

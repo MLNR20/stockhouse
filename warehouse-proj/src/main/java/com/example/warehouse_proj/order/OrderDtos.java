@@ -32,6 +32,7 @@ public final class OrderDtos {
             LocalDate targetDeliveryDate,
             OrderStatus status,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -45,6 +46,7 @@ public final class OrderDtos {
                     o.getTargetDeliveryDate(),
                     o.getStatus(),
                     o.isActive(),
+                    o.getVersion(),
                     o.getCreatedAt(),
                     o.getUpdatedAt());
         }

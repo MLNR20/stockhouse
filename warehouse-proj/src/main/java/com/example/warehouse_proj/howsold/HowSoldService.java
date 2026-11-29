@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.howsold;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.common.ActiveUniqueness;
 import com.example.warehouse_proj.audit.AuditLogService;
@@ -66,6 +67,7 @@ public class HowSoldService {
     @Transactional
     public HowSoldDtos.Response update(UUID id, HowSoldDtos.Request request) {
         HowSold howSold = find(id);
+        ExpectedVersion.require(howSold);
         String name = request.name().trim();
         requireNameFree(name, id);
         if (howSold.getLevel() != request.level()) {

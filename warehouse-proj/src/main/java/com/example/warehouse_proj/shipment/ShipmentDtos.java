@@ -28,6 +28,7 @@ public final class ShipmentDtos {
             LocalDate scheduledDate,
             ShipmentStatus status,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -40,6 +41,7 @@ public final class ShipmentDtos {
                     s.getScheduledDate(),
                     s.getStatus(),
                     s.isActive(),
+                    s.getVersion(),
                     s.getCreatedAt(),
                     s.getUpdatedAt());
         }

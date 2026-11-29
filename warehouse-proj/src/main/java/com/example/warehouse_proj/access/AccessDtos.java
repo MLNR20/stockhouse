@@ -44,6 +44,7 @@ public final class AccessDtos {
             List<String> permissions,
             List<String> pages,
             long userCount,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
     }
@@ -64,6 +65,7 @@ public final class AccessDtos {
             String email,
             UUID roleId,
             String roleName,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
     }

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/containers")
+@RequestMapping("/containers")
 public class ContainerController {
 
     private final ContainerService service;

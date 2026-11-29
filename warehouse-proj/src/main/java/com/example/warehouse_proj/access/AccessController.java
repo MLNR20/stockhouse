@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /** Roles, their permissions and page assignment. Each call needs the matching permission. */
 @RestController
-@RequestMapping("/api/access")
+@RequestMapping("/access")
 public class AccessController {
 
     private final RoleAdminService roles;

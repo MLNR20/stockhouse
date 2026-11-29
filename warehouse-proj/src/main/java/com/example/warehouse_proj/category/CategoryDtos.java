@@ -21,12 +21,13 @@ public final class CategoryDtos {
             String name,
             String description,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
         static Response from(Category c) {
             return new Response(
-                    c.getId(), c.getName(), c.getDescription(), c.isActive(), c.getCreatedAt(), c.getUpdatedAt());
+                    c.getId(), c.getName(), c.getDescription(), c.isActive(), c.getVersion(), c.getCreatedAt(), c.getUpdatedAt());
         }
     }
 }

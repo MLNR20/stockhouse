@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/trucks")
+@RequestMapping("/trucks")
 public class TruckController {
 
     private final TruckService service;

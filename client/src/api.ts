@@ -13,9 +13,20 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost
 
 export const api = axios.create({ baseURL: API_URL })
 
+/** The API version this client speaks. Requests are written as "/api/..." and sent under this prefix. */
+const API_PREFIX = '/api/v1'
+const versioned = (url: string) => url.replace(/^\/api\/(?!v\d+\/)/, `${API_PREFIX}/`)
+
+/**
+ * Request options for saving a record: sends the version it was read at, so the server refuses (409) if someone
+ * else has changed it since.
+ */
+export const ifVersion = (version: number | undefined) =>
+  version === undefined ? undefined : { headers: { 'If-Match': String(version) } }
+
 /** Endpoints that must not carry a token or trigger a refresh. */
 const isAuthPath = (url?: string) =>
-  !!url && /\/api\/auth\/(login|register|refresh|forgot-password|reset-password)$/.test(url)
+  !!url && /\/auth\/(login|register|refresh|forgot-password|reset-password)$/.test(url)
 
 let refreshing: Promise<string | null> | null = null
 
@@ -23,21 +34,22 @@ let refreshing: Promise<string | null> | null = null
  * Trades the refresh token for a new pair. Concurrent callers share one request.
  * Resolves to the new access token, or null if there is no session or the server rejected it
  * (in which case the session is cleared and the route guard sends the user to /login).
- * A network error or 5xx keeps the session so a brief outage does not sign the user out.
+ * Anything else (a network error, 429, 5xx) keeps the session, so a brief problem does not sign the user out.
  */
 export function refreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) return Promise.resolve(null)
 
   refreshing ??= axios
-    .post(`${API_URL}/api/auth/refresh`, { refreshToken })
+    .post(`${API_URL}${API_PREFIX}/auth/refresh`, { refreshToken })
     .then(({ data }) => {
       const tokens = tokenResponseSchema.parse(data)
       setTokens(tokens)
       return tokens.accessToken
     })
     .catch((err: unknown) => {
-      if (axios.isAxiosError(err) && err.response && err.response.status < 500) clearTokens()
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined
+      if (status === 400 || status === 401 || status === 403) clearTokens()
       return null
     })
     .finally(() => {
@@ -54,6 +66,7 @@ export async function ensureFreshAccessToken(): Promise<string | null> {
 }
 
 api.interceptors.request.use((config) => {
+  if (config.url) config.url = versioned(config.url)
   const token = getAccessToken()
   if (token && !isAuthPath(config.url)) config.headers.set('Authorization', `Bearer ${token}`)
   return config

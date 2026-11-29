@@ -25,6 +25,7 @@ public final class SupplierDtos {
             String phoneNumber,
             String email,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt,
             Set<UUID> productIds) {
@@ -36,6 +37,7 @@ public final class SupplierDtos {
                     s.getPhoneNumber(),
                     s.getEmail(),
                     s.isActive(),
+                    s.getVersion(),
                     s.getCreatedAt(),
                     s.getUpdatedAt(),
                     productIds);

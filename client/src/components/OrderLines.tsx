@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { z } from 'zod'
-import { api } from '../api.ts'
+import { api, ifVersion } from '../api.ts'
 import {
   orderDetailInputSchema,
   orderDetailSchema,
@@ -49,6 +49,8 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const [editingId, setEditingId] = useState<string | null>(null)
+  /** The version of the line being edited, as it was when editing started. */
+  const [editingVersion, setEditingVersion] = useState<number>()
   const [rows, setRows] = useState<Row[]>(() => [newRow()])
   const [rowErrors, setRowErrors] = useState<Record<number, RowErrors>>({})
   const [saving, setSaving] = useState(false)
@@ -86,6 +88,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
 
   function startEdit(line: OrderDetail) {
     setEditingId(line.id)
+    setEditingVersion(line.version)
     setRows([
       {
         key: ++rowKey,
@@ -153,7 +156,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
     try {
       for (const { data } of payloads) {
         if (editingId) {
-          await api.put(`/api/order-details/${editingId}`, data)
+          await api.put(`/api/order-details/${editingId}`, data, ifVersion(editingVersion))
         } else {
           await api.post(`/api/orders/${order.id}/details`, data)
         }

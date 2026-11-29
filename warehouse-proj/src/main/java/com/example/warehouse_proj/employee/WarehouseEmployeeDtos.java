@@ -33,6 +33,7 @@ public final class WarehouseEmployeeDtos {
             String email,
             String phoneNumber,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -45,6 +46,7 @@ public final class WarehouseEmployeeDtos {
                     e.getEmail(),
                     e.getPhoneNumber(),
                     e.isActive(),
+                    e.getVersion(),
                     e.getCreatedAt(),
                     e.getUpdatedAt());
         }

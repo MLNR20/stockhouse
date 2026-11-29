@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.shelf;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.aisle.Aisle;
 import com.example.warehouse_proj.aisle.AisleRepository;
 import com.example.warehouse_proj.audit.AuditAction;
@@ -73,6 +74,7 @@ public class ShelfService {
     @Transactional
     public ShelfDtos.Response update(UUID id, ShelfDtos.Request request) {
         Shelf shelf = find(id);
+        ExpectedVersion.require(shelf);
         shelf.setAisle(findAisle(request.aisleId()));
         shelf.setName(request.name().trim());
         // Flush so @PreUpdate has set updatedAt before the response is built.

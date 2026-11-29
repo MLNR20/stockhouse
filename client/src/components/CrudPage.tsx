@@ -29,7 +29,7 @@ function timestampColumns<T>(): Column<T>[] {
   ]
 }
 
-type CrudPageProps<T extends { id: string | number }, TValues extends Record<string, string>, TInput> = {
+type CrudPageProps<T extends { id: string | number; version?: number }, TValues extends Record<string, string>, TInput> = {
   title: string
   /** Lower-case singular noun, used in "Add supplier" / "Edit supplier". */
   singular: string
@@ -72,7 +72,7 @@ type CrudPageProps<T extends { id: string | number }, TValues extends Record<str
  * other pages (useCrud, DataTable, EntityFormModal) and gated by the role's permissions.
  */
 export default function CrudPage<
-  T extends { id: string | number },
+  T extends { id: string | number; version?: number },
   TValues extends Record<string, string>,
   TInput,
 >({
@@ -227,7 +227,8 @@ export default function CrudPage<
             await create(values)
             return
           }
-          const saved = await update(editing.id, values)
+          // The version read when the form opened: a later change by someone else is not overwritten.
+          const saved = await update(editing.id, values, editing.version)
           setUpdatedName(itemName(saved ?? editing))
         }}
       />

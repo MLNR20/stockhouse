@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.product;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.category.Category;
@@ -86,6 +87,7 @@ public class ProductService {
     @Transactional
     public ProductDtos.Response update(UUID id, ProductDtos.Request request) {
         Product product = find(id);
+        ExpectedVersion.require(product);
         product.setName(request.name().trim());
         product.setBasePrice(request.basePrice());
         // Keeping the category it already has is always fine, even if that category was deleted since.

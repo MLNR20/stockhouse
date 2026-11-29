@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.supplier;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -81,6 +82,7 @@ public class SupplierService {
     @Transactional
     public SupplierDtos.Response update(UUID id, SupplierDtos.Request request) {
         Supplier supplier = find(id);
+        ExpectedVersion.require(supplier);
         supplier.setSupplierName(request.supplierName().trim());
         supplier.setPhoneNumber(request.phoneNumber().trim());
         supplier.setEmail(request.email().trim());

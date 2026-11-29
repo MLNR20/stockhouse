@@ -53,6 +53,7 @@ public final class OrderDetailDtos {
             long availableQuantity,
             boolean inStock,
             boolean active,
+            long version,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -76,6 +77,7 @@ public final class OrderDetailDtos {
                     availableQuantity,
                     availableQuantity >= needed,
                     d.isActive(),
+                    d.getVersion(),
                     d.getCreatedAt(),
                     d.getUpdatedAt());
         }

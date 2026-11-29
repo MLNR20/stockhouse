@@ -1,5 +1,6 @@
 package com.example.warehouse_proj.howsold;
 
+import com.example.warehouse_proj.common.ExpectedVersion;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.common.PageQuery;
@@ -82,6 +83,7 @@ public class HowSoldConversionService {
     public HowSoldConversionDtos.Response update(UUID id, HowSoldConversionDtos.Request request) {
         requireDistinct(request);
         HowSoldConversion conversion = find(id);
+        ExpectedVersion.require(conversion);
         // Keeping the units and product it already has is always fine, even if one was deleted since.
         HowSold parent = conversion.getParentHowSold().getId().equals(request.parentHowSoldId())
                 ? conversion.getParentHowSold()

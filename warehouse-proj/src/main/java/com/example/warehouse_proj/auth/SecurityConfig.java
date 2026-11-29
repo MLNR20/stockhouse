@@ -33,8 +33,9 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        config.setExposedHeaders(List.of("Content-Disposition")); // PDF download filename
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-Match"));
+        // Content-Disposition names a PDF download; Retry-After goes with a rate-limit refusal.
+        config.setExposedHeaders(List.of("Content-Disposition", "Retry-After"));
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
@@ -42,7 +43,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService, AccessService accessService)
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, JwtService jwtService, AccessService accessService, ApiRateLimiter rateLimiter)
             throws Exception {
         http
                 .cors(Customizer.withDefaults())
@@ -52,7 +54,9 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 // Not a @Component on purpose: Boot would also register it as a plain servlet filter.
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService, accessService),
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class)
+                // After the token check, so signed-in people are counted by account rather than by address.
+                .addFilterAfter(new ApiRateLimitFilter(rateLimiter), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

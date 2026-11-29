@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/how-sold-conversions")
+@RequestMapping("/how-sold-conversions")
 public class HowSoldConversionController {
 
     private final HowSoldConversionService service;
