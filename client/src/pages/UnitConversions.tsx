@@ -12,7 +12,7 @@ import {
 } from '../schemas/conversion.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import { unitOfMeasureSchema, type UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
-import { markDeleted, withDeleted } from '../utils/deleted.ts'
+import { keptDeleted, markDeleted, withDeleted } from '../utils/deleted.ts'
 
 const emptyValues: ConversionFormValues = {
   productId: '',
@@ -31,13 +31,13 @@ export default function UnitConversions() {
   } = useCrud<UnitOfMeasure>('/api/how-sold', { schema: unitOfMeasureSchema })
   const { items: products } = useCrud<Product>('/api/products', { schema: productSchema })
 
-  const productName = useMemo(() => new Map(products.map((p) => [p.id, p.name])), [products])
 
   const columns = useMemo<Column<Conversion>[]>(() => {
     const parent = (c: Conversion) => markDeleted(c.parentHowSoldName, c.parentHowSoldActive)
     const child = (c: Conversion) => markDeleted(c.childHowSoldName, c.childHowSoldActive)
     const factor = (c: Conversion) => c.unitConversion.toLocaleString(undefined, { maximumFractionDigits: 4 })
-    const product = (c: Conversion) => (c.productId ? (productName.get(c.productId) ?? '—') : ALL_PRODUCTS)
+    const product = (c: Conversion) =>
+      c.productId ? markDeleted(c.productName ?? '—', c.productActive) : ALL_PRODUCTS
     return [
       { key: 'product', header: 'Product', render: product, searchValue: product },
       {
@@ -60,7 +60,7 @@ export default function UnitConversions() {
         searchValue: (c) => `${c.parentHowSoldName} ${c.childHowSoldName}`,
       },
     ]
-  }, [productName])
+  }, [])
 
   const unitOptions = useMemo(() => units.map((u) => ({ value: u.id, label: u.name })), [units])
 
@@ -70,7 +70,10 @@ export default function UnitConversions() {
       label: 'Product',
       type: 'select',
       placeholder: ALL_PRODUCTS,
-      options: products.map((p) => ({ value: p.id, label: p.name })),
+      options: [
+        ...products.map((p) => ({ value: p.id, label: p.name })),
+        ...(editing ? keptDeleted(editing.productId, editing.productName, editing.productActive) : []),
+      ],
     },
     {
       name: 'parentHowSoldId',
@@ -102,7 +105,7 @@ export default function UnitConversions() {
   return (
     <CrudPage<Conversion, ConversionFormValues, ConversionInput>
       title="Unit Conversions"
-      subtitle="How units relate for a product, for example 1 case = 12 each. Leave the product empty to apply to all products."
+      subtitle="How units relate, for example 1 case = 12 each. A conversion goes from a higher unit to a lower one. Leave the product empty to apply to all products."
       singular="conversion"
       resource="/api/how-sold-conversions"
       schema={conversionSchema}

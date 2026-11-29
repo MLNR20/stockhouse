@@ -84,7 +84,10 @@ public class InventoryService {
     public InventoryDtos.Response update(UUID id, InventoryDtos.Request request) {
         Inventory inventory = find(id);
         InventoryStatus previousStatus = inventory.getStatus();
-        inventory.setProduct(findProduct(request.productId()));
+        // Keeping the product it already has is always fine, even if that product was deleted since.
+        if (!inventory.getProduct().getId().equals(request.productId())) {
+            inventory.setProduct(findProduct(request.productId()));
+        }
         inventory.setStatus(request.status());
         if (request.baseQuantity() != null) {
             inventory.setBaseQuantity(request.baseQuantity());

@@ -15,7 +15,7 @@ import {
 } from '../schemas/inventory.ts'
 import { productSchema, type Product } from '../schemas/product.ts'
 import { unitOfMeasureSchema, type UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
-import { withDeleted } from '../utils/deleted.ts'
+import { keptDeleted, withDeleted } from '../utils/deleted.ts'
 import { humanize, titleCase } from '../utils/format.ts'
 
 const emptyValues: InventoryFormValues = {
@@ -33,15 +33,13 @@ export default function Inventory() {
   const { items: products } = useCrud<Product>('/api/products', { schema: productSchema })
   const { items: units } = useCrud<UnitOfMeasure>('/api/how-sold', { schema: unitOfMeasureSchema })
 
-  const productName = useMemo(() => new Map(products.map((p) => [p.id, p.name])), [products])
-
   const columns = useMemo<Column<InventoryRecord>[]>(
     () => [
       {
         key: 'product',
         header: 'Product',
-        render: (row) => productName.get(row.productId) ?? '—',
-        searchValue: (row) => productName.get(row.productId),
+        render: (row) => <RecordName name={row.productName} active={row.productActive} />,
+        searchValue: (row) => row.productName,
       },
       {
         key: 'status',
@@ -55,7 +53,7 @@ export default function Inventory() {
         render: (row) => (
           <span className={row.belowMinimum ? 'font-semibold text-red-600' : undefined}>
             {row.baseQuantity.toLocaleString()}
-            {row.belowMinimum && <span className="ml-2 text-xs font-medium">below minimum</span>}
+            {row.belowMinimum && <span className="ml-2 text-xs font-medium">low</span>}
           </span>
         ),
         searchValue: (row) => row.baseQuantity,
@@ -73,7 +71,7 @@ export default function Inventory() {
         searchValue: (row) => row.howSoldName,
       },
     ],
-    [productName],
+    [],
   )
 
   const fields = (editing: InventoryRecord | null): FieldConfig<InventoryFormValues>[] => [
@@ -82,7 +80,10 @@ export default function Inventory() {
       label: 'Product',
       type: 'select',
       placeholder: 'Select a product',
-      options: products.map((p) => ({ value: p.id, label: p.name })),
+      options: [
+        ...products.map((p) => ({ value: p.id, label: p.name })),
+        ...(editing ? keptDeleted(editing.productId, editing.productName, editing.productActive) : []),
+      ],
     },
     { name: 'status', label: 'Status', type: 'select', placeholder: 'Select a status', options: statusOptions },
     { name: 'baseQuantity', label: 'Base quantity (on hand)', type: 'number' },
@@ -117,7 +118,7 @@ export default function Inventory() {
         minimumThreshold: String(row.minimumThreshold),
         howSoldId: row.howSoldId ?? '',
       })}
-      itemName={(row) => productName.get(row.productId) ?? 'this record'}
+      itemName={(row) => row.productName}
       permissionResource="inventory"
       searchPlaceholder="Search inventory…"
     />

@@ -33,15 +33,13 @@ export default function Search() {
   const [results, setResults] = useState<Results | null>(null)
 
   // Used only to name what results point at.
-  const products = useCrud<Named>('/api/products', { schema: nameSchema, autoFetch: can('products:view') })
   const suppliers = useCrud<Named>('/api/suppliers', { schema: nameSchema, autoFetch: can('suppliers:view') })
 
   const names = useMemo<SearchNames>(
     () => ({
-      product: toMap(products.items, (p) => String(p.name)),
       supplier: toMap(suppliers.items, (s) => String(s.supplierName)),
     }),
-    [products.items, suppliers.items],
+    [suppliers.items],
   )
 
   // The navbar can change the term while this page is open.

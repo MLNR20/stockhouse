@@ -8,6 +8,9 @@ export const reorderSchema = z.object({
   id: z.string(),
   supplierId: z.string(),
   productId: z.string(),
+  productName: z.string(),
+  /** False when the product was deleted; it is still named. */
+  productActive: z.boolean(),
   quantity: z.number(),
   /** The unit the quantity is counted in (a "how sold" unit such as Case), or null when not set. */
   howSoldId: z.string().nullable(),

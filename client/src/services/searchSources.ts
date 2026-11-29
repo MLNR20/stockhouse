@@ -6,7 +6,6 @@ export type SearchRow = Record<string, unknown> & { id: string }
 
 /** Names for the ids that records point at. A missing lookup just leaves the name out. */
 export type SearchNames = {
-  product: ReadonlyMap<string, string>
   supplier: ReadonlyMap<string, string>
 }
 
@@ -28,6 +27,8 @@ const text = (row: SearchRow, key: string) => {
 }
 const fullName = (row: SearchRow) => `${text(row, 'firstName')} ${text(row, 'lastName')}`.trim()
 const nameOf = (map: ReadonlyMap<string, string>, row: SearchRow, key: string) => map.get(text(row, key)) ?? ''
+/** The product a row is about, named by the row itself so a deleted one is still named. */
+const productOf = (row: SearchRow) => markDeleted(text(row, 'productName'), row.productActive !== false)
 const join = (...parts: string[]) => parts.filter(Boolean).join(' · ')
 /** A list page with its search box already filled in. */
 const list = (page: string, query: string) => `${page}?q=${encodeURIComponent(query)}`
@@ -64,7 +65,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
     page: '/reorders',
     label: 'Reorders',
     resource: '/api/reorders',
-    title: (r, n) => `Reorder of ${nameOf(n.product, r, 'productId') || 'a product'}`,
+    title: (r) => `Reorder of ${productOf(r)}`,
     detail: (r, n) => join(nameOf(n.supplier, r, 'supplierId'), humanize(text(r, 'status'))),
     href: (r) => `/reorders/${r.id}`,
   },
@@ -84,9 +85,9 @@ export const SEARCH_SOURCES: SearchSource[] = [
     page: '/inventory',
     label: 'Inventory',
     resource: '/api/inventory',
-    title: (r, n) => nameOf(n.product, r, 'productId') || 'Inventory record',
+    title: productOf,
     detail: (r) => join(humanize(text(r, 'status')), `${text(r, 'baseQuantity')} on hand`),
-    href: (r, term, n) => list('/inventory', nameOf(n.product, r, 'productId') || term),
+    href: (r, term) => list('/inventory', text(r, 'productName') || term),
   },
   {
     page: '/shipments',

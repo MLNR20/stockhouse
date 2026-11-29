@@ -17,7 +17,7 @@ import {
 } from '../schemas/reorder.ts'
 import { supplierSchema, type Supplier } from '../schemas/supplier.ts'
 import { unitOfMeasureSchema, type UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
-import { withDeleted } from '../utils/deleted.ts'
+import { keptDeleted, withDeleted } from '../utils/deleted.ts'
 import { formatDate, humanize, titleCase } from '../utils/format.ts'
 
 const emptyValues: ReorderFormValues = {
@@ -38,15 +38,14 @@ export default function Reorders() {
   const { items: units } = useCrud<UnitOfMeasure>('/api/how-sold', { schema: unitOfMeasureSchema })
 
   const supplierName = useMemo(() => new Map(suppliers.map((s) => [s.id, s.supplierName])), [suppliers])
-  const productName = useMemo(() => new Map(products.map((p) => [p.id, p.name])), [products])
 
   const columns = useMemo<Column<Reorder>[]>(
     () => [
       {
         key: 'product',
         header: 'Product',
-        render: (r) => productName.get(r.productId) ?? '—',
-        searchValue: (r) => productName.get(r.productId),
+        render: (r) => <RecordName name={r.productName} active={r.productActive} />,
+        searchValue: (r) => r.productName,
       },
       {
         key: 'supplier',
@@ -79,7 +78,7 @@ export default function Reorders() {
         searchValue: (r) => humanize(r.status),
       },
     ],
-    [productName, supplierName],
+    [supplierName],
   )
 
   const fields = (editing: Reorder | null): FieldConfig<ReorderFormValues>[] => [
@@ -95,7 +94,10 @@ export default function Reorders() {
       label: 'Product (must be one this supplier supplies)',
       type: 'select',
       placeholder: 'Select a product',
-      options: products.map((p) => ({ value: p.id, label: p.name })),
+      options: [
+        ...products.map((p) => ({ value: p.id, label: p.name })),
+        ...(editing ? keptDeleted(editing.productId, editing.productName, editing.productActive) : []),
+      ],
     },
     { name: 'quantity', label: 'Quantity', type: 'number' },
     {
@@ -137,7 +139,7 @@ export default function Reorders() {
         expectedDate: r.expectedDate ?? '',
         status: r.status,
       })}
-      itemName={(r) => `reorder of ${productName.get(r.productId) ?? 'this product'}`}
+      itemName={(r) => `reorder of ${r.productName}`}
       permissionResource="reorders"
       searchPlaceholder="Search reorders…"
     />

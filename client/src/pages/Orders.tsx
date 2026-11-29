@@ -15,7 +15,7 @@ import {
   type OrderInput,
 } from '../schemas/order.ts'
 import { customerLookupSchema, type CustomerLookup } from '../schemas/shipment.ts'
-import { markDeleted } from '../utils/deleted.ts'
+import { keptDeleted } from '../utils/deleted.ts'
 import { formatDate, formatMoney, humanize, shortId, titleCase } from '../utils/format.ts'
 
 const emptyValues: OrderFormValues = { customerId: '', totalPrice: '', targetDeliveryDate: '', status: 'PENDING' }
@@ -70,10 +70,7 @@ export default function Orders() {
       placeholder: 'Select a customer',
       options: [
         ...customers.map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}` })),
-        // A deleted customer is never listed, but the box still names them so their order can be saved unchanged.
-        ...(editing && !editing.customerActive
-          ? [{ value: editing.customerId, label: markDeleted(editing.customerName, false), hidden: true }]
-          : []),
+        ...(editing ? keptDeleted(editing.customerId, editing.customerName, editing.customerActive) : []),
       ],
     },
     { name: 'totalPrice', label: 'Total price (₱)' },

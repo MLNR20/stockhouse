@@ -10,14 +10,35 @@ import jakarta.persistence.Table;
 @Table(name = "how_sold")
 public class HowSold extends BaseEntity {
 
+    public static final int HIGHEST_LEVEL = 1;
+    public static final int LOWEST_LEVEL = 5;
+
     @Column(nullable = false, length = 100)
     private String name;
+
+    /** Place in the hierarchy, from 1 (highest, e.g. Pallet) to 5 (lowest, e.g. Each). */
+    @Column(nullable = false)
+    private int level;
 
     protected HowSold() {
     }
 
-    public HowSold(String name) {
+    public HowSold(String name, int level) {
         this.name = name;
+        this.level = level;
+    }
+
+    /** Whether a conversion may go from this unit down to {@code other}. */
+    public boolean isHigherThan(HowSold other) {
+        return level < other.level;
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    public void setLevel(int level) {
+        this.level = level;
     }
 
     public String getName() {

@@ -68,7 +68,7 @@ class DeletedReferenceTests {
     private final Product product = new Product("Wireless Mouse", BigDecimal.TEN);
 
     private static HowSold deletedUnit() {
-        HowSold unit = new HowSold("Case");
+        HowSold unit = new HowSold("Case", 3);
         unit.setActive(false);
         return unit;
     }
@@ -170,7 +170,7 @@ class DeletedReferenceTests {
 
     @Test
     void inventoryCannotSwitchToADeletedUnit() {
-        Inventory inventory = inventoryIn(new HowSold("Each"));
+        Inventory inventory = inventoryIn(new HowSold("Each", 5));
 
         assertNotFound(() -> inventoryService().update(inventory.getId(), inventoryRequest(deletedUnit().getId())));
     }
@@ -246,7 +246,7 @@ class DeletedReferenceTests {
     void aConversionCanKeepItsDeletedUnit() {
         HowSoldConversionRepository conversions = mock(HowSoldConversionRepository.class);
         HowSold parent = deletedUnit();
-        HowSold child = new HowSold("Each");
+        HowSold child = new HowSold("Each", 5);
         HowSoldConversion conversion = new HowSoldConversion(parent, child, BigDecimal.valueOf(12));
         when(conversions.findByIdAndActiveTrue(conversion.getId())).thenReturn(Optional.of(conversion));
         HowSoldConversionService service =

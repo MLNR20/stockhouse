@@ -22,7 +22,7 @@ public final class HowSoldConversionDtos {
             UUID productId) {
     }
 
-    /** Deleted units are still named, with the matching "active" flag false. */
+    /** Deleted units and products are still named, with the matching "active" flag false. */
     public record Response(
             UUID id,
             UUID parentHowSoldId,
@@ -33,6 +33,8 @@ public final class HowSoldConversionDtos {
             boolean childHowSoldActive,
             BigDecimal unitConversion,
             UUID productId,
+            String productName,
+            boolean productActive,
             boolean active,
             Instant createdAt,
             Instant updatedAt) {
@@ -48,6 +50,8 @@ public final class HowSoldConversionDtos {
                     c.getChildHowSold().isActive(),
                     c.getUnitConversion(),
                     c.getProduct() == null ? null : c.getProduct().getId(),
+                    c.getProduct() == null ? null : c.getProduct().getName(),
+                    c.getProduct() == null || c.getProduct().isActive(),
                     c.isActive(),
                     c.getCreatedAt(),
                     c.getUpdatedAt());

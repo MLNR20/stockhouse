@@ -147,7 +147,7 @@ export default function ReorderDetail() {
   }
 
   const { reorder, supplier, product, stock, conversions } = data
-  const productName = product?.name ?? 'Unknown product'
+  const productName = markDeleted(reorder.productName, reorder.productActive)
   const onHand = stock.reduce((sum, s) => sum + s.baseQuantity, 0)
   const canAct = can('reorders:update') && !busy
 
@@ -274,7 +274,7 @@ export default function ReorderDetail() {
                   </span>
                   <span className={s.belowMinimum ? 'font-semibold text-red-600' : 'text-slate-700'}>
                     {s.baseQuantity.toLocaleString()} on hand · minimum {s.minimumThreshold.toLocaleString()}
-                    {s.belowMinimum && ' · below minimum'}
+                    {s.belowMinimum && ' · low'}
                   </span>
                 </li>
               ))}

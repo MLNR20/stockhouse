@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -41,6 +40,7 @@ public final class OrderDetailDtos {
             UUID orderId,
             UUID productId,
             String productName,
+            boolean productActive,
             UUID howSoldId,
             String howSoldName,
             boolean howSoldActive,
@@ -57,15 +57,13 @@ public final class OrderDetailDtos {
             Instant updatedAt) {
 
         static Response from(OrderDetail d, long availableQuantity, UnitConversions.Resolved base) {
-            long needed = BigDecimal.valueOf(d.getQuantity())
-                    .multiply(base.factor())
-                    .setScale(0, RoundingMode.CEILING)
-                    .longValue();
+            long needed = base.needed(d.getQuantity());
             return new Response(
                     d.getId(),
                     d.getCustomerOrder().getId(),
                     d.getProduct().getId(),
                     d.getProduct().getName(),
+                    d.getProduct().isActive(),
                     d.getHowSold() == null ? null : d.getHowSold().getId(),
                     d.getHowSold() == null ? null : d.getHowSold().getName(),
                     d.getHowSold() == null || d.getHowSold().isActive(),

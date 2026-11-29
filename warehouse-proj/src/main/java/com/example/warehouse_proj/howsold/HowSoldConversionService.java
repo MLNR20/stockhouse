@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -65,11 +66,13 @@ public class HowSoldConversionService {
     @Transactional
     public HowSoldConversionDtos.Response create(HowSoldConversionDtos.Request request) {
         requireDistinct(request);
-        HowSoldConversion conversion = new HowSoldConversion(
-                findHowSold(request.parentHowSoldId()),
-                findHowSold(request.childHowSoldId()),
-                request.unitConversion());
-        conversion.setProduct(findProduct(request.productId()));
+        HowSold parent = findHowSold(request.parentHowSoldId());
+        HowSold child = findHowSold(request.childHowSoldId());
+        Product product = findProduct(request.productId());
+        requireDownwards(parent, child);
+        requireOnlyOne(parent, product, null);
+        HowSoldConversion conversion = new HowSoldConversion(parent, child, request.unitConversion());
+        conversion.setProduct(product);
         conversions.save(conversion);
         audit.record(AuditAction.CREATE, ENTITY, conversion.getId());
         return HowSoldConversionDtos.Response.from(conversion);
@@ -79,15 +82,25 @@ public class HowSoldConversionService {
     public HowSoldConversionDtos.Response update(UUID id, HowSoldConversionDtos.Request request) {
         requireDistinct(request);
         HowSoldConversion conversion = find(id);
-        // Keeping the units it already has is always fine, even if one was deleted since.
-        if (!conversion.getParentHowSold().getId().equals(request.parentHowSoldId())) {
-            conversion.setParentHowSold(findHowSold(request.parentHowSoldId()));
-        }
-        if (!conversion.getChildHowSold().getId().equals(request.childHowSoldId())) {
-            conversion.setChildHowSold(findHowSold(request.childHowSoldId()));
-        }
+        // Keeping the units and product it already has is always fine, even if one was deleted since.
+        HowSold parent = conversion.getParentHowSold().getId().equals(request.parentHowSoldId())
+                ? conversion.getParentHowSold()
+                : findHowSold(request.parentHowSoldId());
+        HowSold child = conversion.getChildHowSold().getId().equals(request.childHowSoldId())
+                ? conversion.getChildHowSold()
+                : findHowSold(request.childHowSoldId());
+        Product current = conversion.getProduct();
+        Product product = current != null && current.getId().equals(request.productId())
+                ? current
+                : findProduct(request.productId());
+        // Checked before anything changes: looking up the other conversions would save a half-made edit.
+        requireDownwards(parent, child);
+        requireOnlyOne(parent, product, id);
+
+        conversion.setParentHowSold(parent);
+        conversion.setChildHowSold(child);
         conversion.setUnitConversion(request.unitConversion());
-        conversion.setProduct(findProduct(request.productId()));
+        conversion.setProduct(product);
         // Flush so @PreUpdate has set updatedAt before the response is built.
         conversions.saveAndFlush(conversion);
         audit.record(AuditAction.UPDATE, ENTITY, conversion.getId());
@@ -105,6 +118,32 @@ public class HowSoldConversionService {
         if (request.parentHowSoldId().equals(request.childHowSoldId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Parent and child how sold must be different");
+        }
+    }
+
+    /**
+     * Conversions only go down the hierarchy (level 1 is the highest, 5 the lowest), so they can never loop back.
+     */
+    private static void requireDownwards(HowSold parent, HowSold child) {
+        if (!parent.isHigherThan(child)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A conversion goes from a higher unit to a lower one (level 1 is the highest, 5 the lowest). "
+                            + parent.getName() + " is level " + parent.getLevel() + " and " + child.getName()
+                            + " is level " + child.getLevel() + ".");
+        }
+    }
+
+    /** One conversion per larger unit for a product, and one for "all products", so a result is never a guess. */
+    private void requireOnlyOne(HowSold parent, Product product, UUID excludeId) {
+        UUID productId = product == null ? null : product.getId();
+        boolean taken = conversions.findAllByActiveTrue().stream().anyMatch(c -> !c.getId().equals(excludeId)
+                && c.getParentHowSold().getId().equals(parent.getId())
+                && Objects.equals(c.getProduct() == null ? null : c.getProduct().getId(), productId));
+        if (taken) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    parent.getName() + " already has a conversion for "
+                            + (product == null ? "all products" : product.getName())
+                            + ". Edit that one instead.");
         }
     }
 

@@ -178,10 +178,10 @@ public class DataSeeder implements ApplicationRunner {
         supplierProducts.saveAll(links);
 
         // ---- units of sale and conversions: 1 pallet = 40 cases = 160 packs = 960 each ---------
-        HowSold each = new HowSold("Each");
-        HowSold pack = new HowSold("Pack");
-        HowSold cas = new HowSold("Case");
-        HowSold pallet = new HowSold("Pallet");
+        HowSold each = new HowSold("Each", 5);
+        HowSold pack = new HowSold("Pack", 4);
+        HowSold cas = new HowSold("Case", 3);
+        HowSold pallet = new HowSold("Pallet", 2);
         howSolds.saveAll(List.of(each, pack, cas, pallet));
         conversions.saveAll(List.of(
                 new HowSoldConversion(pack, each, new BigDecimal("6")),

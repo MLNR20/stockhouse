@@ -17,12 +17,15 @@ const wholeNumber = (label: string) =>
 export const inventorySchema = z.object({
   id: z.string(),
   productId: z.string(),
+  productName: z.string(),
+  /** False when the product was deleted; it is still named. */
+  productActive: z.boolean(),
   status: z.string(),
   /** Quantity on hand, in the base unit. */
   baseQuantity: z.number(),
   /** At or below this much counts as running low. */
   minimumThreshold: z.number(),
-  /** True when baseQuantity has fallen below minimumThreshold. */
+  /** True when baseQuantity is at or below minimumThreshold. */
   belowMinimum: z.boolean(),
   /** The unit it is sold in (a "how sold" unit), or null when not set. */
   howSoldId: z.string().nullable(),

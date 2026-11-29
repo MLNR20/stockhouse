@@ -19,15 +19,21 @@ import java.util.UUID;
 public class HowSoldService {
 
     private static final String ENTITY = "HowSold";
-    private static final Set<String> SORT_FIELDS = Set.of("name");
+    private static final Set<String> SORT_FIELDS = Set.of("name", "level");
     private static final List<String> SEARCH_FIELDS = List.of(
             "name");
 
     private final HowSoldRepository howSolds;
+    private final HowSoldConversionRepository conversions;
     private final AuditLogService audit;
     private final PaginationService pagination;
 
-    public HowSoldService(HowSoldRepository howSolds, AuditLogService audit, PaginationService pagination) {
+    public HowSoldService(
+            HowSoldRepository howSolds,
+            HowSoldConversionRepository conversions,
+            AuditLogService audit,
+            PaginationService pagination) {
+        this.conversions = conversions;
         this.howSolds = howSolds;
         this.audit = audit;
         this.pagination = pagination;
@@ -52,7 +58,7 @@ public class HowSoldService {
     public HowSoldDtos.Response create(HowSoldDtos.Request request) {
         String name = request.name().trim();
         requireNameFree(name, null);
-        HowSold howSold = howSolds.save(new HowSold(name));
+        HowSold howSold = howSolds.save(new HowSold(name, request.level()));
         audit.record(AuditAction.CREATE, ENTITY, howSold.getId());
         return HowSoldDtos.Response.from(howSold);
     }
@@ -62,7 +68,11 @@ public class HowSoldService {
         HowSold howSold = find(id);
         String name = request.name().trim();
         requireNameFree(name, id);
+        if (howSold.getLevel() != request.level()) {
+            requireConversionsStillFit(howSold, request.level());
+        }
         howSold.setName(name);
+        howSold.setLevel(request.level());
         // Flush so @PreUpdate has set updatedAt before the response is built.
         howSolds.saveAndFlush(howSold);
         audit.record(AuditAction.UPDATE, ENTITY, howSold.getId());
@@ -74,6 +84,21 @@ public class HowSoldService {
     public void delete(UUID id) {
         find(id).setActive(false);
         audit.record(AuditAction.DELETE, ENTITY, id);
+    }
+
+    /** A level change must leave every conversion of the unit still going from a higher unit to a lower one. */
+    private void requireConversionsStillFit(HowSold unit, int level) {
+        for (HowSoldConversion c : conversions.findAllByActiveTrue()) {
+            HowSold parent = c.getParentHowSold();
+            HowSold child = c.getChildHowSold();
+            boolean broken = parent.getId().equals(unit.getId()) && level >= child.getLevel()
+                    || child.getId().equals(unit.getId()) && parent.getLevel() >= level;
+            if (broken) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Level " + level + " would break the conversion from " + parent.getName() + " to "
+                                + child.getName() + ". Change or delete that conversion first.");
+            }
+        }
     }
 
     /** One active unit per name; a deleted unit's name can be used again. */

@@ -7,6 +7,8 @@ export const orderDetailSchema = z.object({
   orderId: z.string(),
   productId: z.string(),
   productName: z.string(),
+  /** False when the product was deleted; its line can still be edited. */
+  productActive: z.boolean(),
   /** The unit the quantity is counted in (a "how sold" unit); null means the base unit. */
   howSoldId: z.string().nullable(),
   howSoldName: z.string().nullable(),

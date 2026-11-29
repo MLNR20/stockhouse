@@ -14,6 +14,9 @@ export const conversionSchema = z.object({
   unitConversion: z.number(),
   /** The product this conversion is for, or null when it applies to every product. */
   productId: z.string().nullable(),
+  productName: z.string().nullable(),
+  /** False when that product was deleted. */
+  productActive: z.boolean(),
   ...timestampFields,
 })
 

@@ -9,6 +9,7 @@ import com.example.warehouse_proj.order.CustomerOrder;
 import com.example.warehouse_proj.order.OrderStatus;
 import com.example.warehouse_proj.orderdetail.OrderDetail;
 import com.example.warehouse_proj.orderdetail.OrderDetailRepository;
+import com.example.warehouse_proj.product.Product;
 import com.example.warehouse_proj.reorder.Reorder;
 import com.example.warehouse_proj.reorder.ReorderRepository;
 import com.example.warehouse_proj.reorder.ReorderStatus;
@@ -17,13 +18,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +37,7 @@ import java.util.UUID;
  * <ul>
  *   <li>Open orders are those not yet shipped: pending or confirmed. Overdue ones count on the first day.</li>
  *   <li>Only reorders with status "ordered" and an expected date add stock; overdue ones arrive on the first day.</li>
+ *   <li>A deleted product's stock is left out unless an open order still needs the product.</li>
  * </ul>
  */
 @Service
@@ -74,20 +75,24 @@ public class OrderInventoryTrendService {
         LocalDate today = LocalDate.now(clock);
         UnitConversions units = new UnitConversions(conversions.findAllByActiveTrue());
 
-        long stockNow = 0;
-        for (Inventory inventory : inventories.findAllByActiveTrue()) {
-            if (matches(productId, inventory.getProduct().getId())) {
-                stockNow += inventory.getBaseQuantity();
-            }
-        }
-
         Map<LocalDate, Long> ordered = new HashMap<>();
+        Set<UUID> needed = new HashSet<>();
         for (OrderDetail line : orderDetails.findAllByActiveTrue()) {
             CustomerOrder order = line.getCustomerOrder();
             UUID product = line.getProduct().getId();
             if (order.isActive() && OPEN.contains(order.getStatus()) && matches(productId, product)) {
+                needed.add(product);
                 add(ordered, notBefore(order.getTargetDeliveryDate(), today),
-                        inBaseUnits(units, product, line.getHowSold(), line.getQuantity()));
+                        toBase(units, product, line.getHowSold()).needed(line.getQuantity()));
+            }
+        }
+
+        long stockNow = 0;
+        for (Inventory inventory : inventories.findAllByActiveTrue()) {
+            Product product = inventory.getProduct();
+            // A deleted product's stock counts only while an open order still needs it.
+            if (matches(productId, product.getId()) && (product.isActive() || needed.contains(product.getId()))) {
+                stockNow += inventory.getBaseQuantity();
             }
         }
 
@@ -97,7 +102,7 @@ public class OrderInventoryTrendService {
             if (reorder.getStatus() == ReorderStatus.ORDERED && reorder.getExpectedDate() != null
                     && matches(productId, product)) {
                 add(incoming, notBefore(reorder.getExpectedDate(), today),
-                        inBaseUnits(units, product, reorder.getHowSold(), reorder.getQuantity()));
+                        toBase(units, product, reorder.getHowSold()).supplied(reorder.getQuantity()));
             }
         }
 
@@ -143,13 +148,8 @@ public class OrderInventoryTrendService {
         totals.merge(date, quantity, Long::sum);
     }
 
-    private static long inBaseUnits(UnitConversions units, UUID productId, HowSold unit, int quantity) {
-        if (unit == null) {
-            return quantity;
-        }
-        return units.toBase(productId, unit).factor()
-                .multiply(BigDecimal.valueOf(quantity))
-                .setScale(0, RoundingMode.HALF_UP)
-                .longValue();
+    /** No unit means the quantity is already in base units. */
+    private static UnitConversions.Resolved toBase(UnitConversions units, UUID productId, HowSold unit) {
+        return unit == null ? UnitConversions.Resolved.BASE : units.toBase(productId, unit);
     }
 }

@@ -75,8 +75,8 @@ class ActiveUniquenessTests {
     @Test
     void unitsOfMeasureAllowOneActiveRecordPerName() {
         checkRules(
-                name -> units.create(new HowSoldDtos.Request(name)).id(),
-                (id, name) -> units.update(id, new HowSoldDtos.Request(name)),
+                name -> units.create(new HowSoldDtos.Request(name, 5)).id(),
+                (id, name) -> units.update(id, new HowSoldDtos.Request(name, 5)),
                 units::delete);
     }
 

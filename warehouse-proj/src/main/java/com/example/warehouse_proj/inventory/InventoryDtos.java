@@ -25,12 +25,14 @@ public final class InventoryDtos {
     }
 
     /**
-     * belowMinimum is true when the quantity on hand has fallen below the minimum threshold. A deleted unit is
-     * still named, with howSoldActive = false (true when there is no unit).
+     * belowMinimum is true when the quantity on hand is at or below the minimum threshold. A deleted product or
+     * unit is still named, with productActive / howSoldActive = false (howSoldActive is true when there is no unit).
      */
     public record Response(
             UUID id,
             UUID productId,
+            String productName,
+            boolean productActive,
             InventoryStatus status,
             int baseQuantity,
             int minimumThreshold,
@@ -46,10 +48,12 @@ public final class InventoryDtos {
             return new Response(
                     i.getId(),
                     i.getProduct().getId(),
+                    i.getProduct().getName(),
+                    i.getProduct().isActive(),
                     i.getStatus(),
                     i.getBaseQuantity(),
                     i.getMinimumThreshold(),
-                    i.getBaseQuantity() < i.getMinimumThreshold(),
+                    i.getBaseQuantity() <= i.getMinimumThreshold(),
                     i.getHowSold() == null ? null : i.getHowSold().getId(),
                     i.getHowSold() == null ? null : i.getHowSold().getName(),
                     i.getHowSold() == null || i.getHowSold().isActive(),

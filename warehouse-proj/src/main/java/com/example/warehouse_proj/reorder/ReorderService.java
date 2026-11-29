@@ -119,13 +119,21 @@ public class ReorderService {
                     HttpStatus.CONFLICT, "A " + reorder.getStatus().name().toLowerCase() + " reorder can no longer be changed");
         }
 
-        if (!reorder.getSupplier().getId().equals(request.supplierId())) {
+        ReorderStatus next = request.status() != null ? request.status() : reorder.getStatus();
+        boolean newSupplier = !reorder.getSupplier().getId().equals(request.supplierId());
+        boolean newProduct = !reorder.getProduct().getId().equals(request.productId());
+        boolean placingOrder = next == ReorderStatus.ORDERED && reorder.getStatus() != ReorderStatus.ORDERED;
+        if (newSupplier) {
             reorder.setSupplier(findSupplier(request.supplierId()));
         }
-        if (!reorder.getProduct().getId().equals(request.productId())) {
+        if (newProduct) {
             reorder.setProduct(findProduct(request.productId()));
         }
-        requireSupplies(reorder.getSupplier().getId(), reorder.getProduct().getId());
+        // A reorder can still be received or cancelled after the supplier stopped supplying the product. The link
+        // is needed only to point the reorder at a different pair, or to place it with the supplier.
+        if (newSupplier || newProduct || placingOrder) {
+            requireSupplies(reorder.getSupplier().getId(), reorder.getProduct().getId());
+        }
         reorder.setQuantity(request.quantity());
         // Keeping the unit it already has is always fine, even if that unit was deleted since.
         HowSold unit = reorder.getHowSold();
@@ -134,7 +142,6 @@ public class ReorderService {
         }
         reorder.setExpectedDate(request.expectedDate());
 
-        ReorderStatus next = request.status() != null ? request.status() : reorder.getStatus();
         reorder.setStatus(next);
         // Flush so @PreUpdate has set updatedAt before the response is built.
         reorders.saveAndFlush(reorder);

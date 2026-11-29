@@ -7,7 +7,6 @@ import com.example.warehouse_proj.category.CategoryRepository;
 import com.example.warehouse_proj.common.PageQuery;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PaginationService;
-import com.example.warehouse_proj.howsold.HowSoldConversionRepository;
 import com.example.warehouse_proj.reorder.ReorderRepository;
 import com.example.warehouse_proj.reorder.ReorderStatus;
 import com.example.warehouse_proj.supplier.SupplierProductRepository;
@@ -39,7 +38,6 @@ public class ProductService {
     private final AuditLogService audit;
     private final PaginationService pagination;
     private final ReorderRepository reorders;
-    private final HowSoldConversionRepository conversions;
 
     public ProductService(
             ProductRepository products,
@@ -47,15 +45,13 @@ public class ProductService {
             SupplierProductRepository supplierLinks,
             AuditLogService audit,
             PaginationService pagination,
-            ReorderRepository reorders,
-            HowSoldConversionRepository conversions) {
+            ReorderRepository reorders) {
         this.products = products;
         this.categories = categories;
         this.supplierLinks = supplierLinks;
         this.audit = audit;
         this.pagination = pagination;
         this.reorders = reorders;
-        this.conversions = conversions;
     }
 
     /** All active products, optionally only those in the given category (null = all). */
@@ -103,7 +99,10 @@ public class ProductService {
         return toResponses(List.of(product)).getFirst();
     }
 
-    /** Soft delete: the product and its supplier links stay in the table with isActive = false. */
+    /**
+     * Soft delete: the product and its supplier links stay in the table with isActive = false. Its unit conversions
+     * are left alone, because orders and stock that already use the product still convert with them.
+     */
     @Transactional
     public void delete(UUID id) {
         Product product = find(id);
@@ -111,8 +110,6 @@ public class ProductService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product still has open reorders");
         }
         supplierLinks.findAllByProductIdAndActiveTrue(id).forEach(link -> link.setActive(false));
-        // Conversions assigned to this product mean nothing without it.
-        conversions.findAllByProductIdAndActiveTrue(id).forEach(conversion -> conversion.setActive(false));
         product.setActive(false);
         audit.record(AuditAction.DELETE, ENTITY, id);
     }

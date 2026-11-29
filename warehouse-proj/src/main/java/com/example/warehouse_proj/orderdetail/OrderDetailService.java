@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -187,7 +186,7 @@ public class OrderDetailService {
 
         OrderDetailDtos.Response response(OrderDetail d) {
             UnitConversions.Resolved base = d.getHowSold() == null
-                    ? new UnitConversions.Resolved(BigDecimal.ONE, null)
+                    ? UnitConversions.Resolved.BASE
                     : unitConversions.toBase(d.getProduct().getId(), d.getHowSold());
             return OrderDetailDtos.Response.from(d, stock.getOrDefault(d.getProduct().getId(), 0L), base);
         }

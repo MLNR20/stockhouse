@@ -13,7 +13,7 @@ import type { UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
 import ComboBox from './ComboBox.tsx'
 import RecordName from './RecordName.tsx'
-import { withDeleted } from '../utils/deleted.ts'
+import { keptDeleted, withDeleted } from '../utils/deleted.ts'
 import { formatMoney } from '../utils/format.ts'
 import { TableRowsSkeleton } from './Skeleton.tsx'
 
@@ -186,7 +186,12 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
     }
   }
 
-  const productOptions = useMemo(() => products.map((p) => ({ value: p.id, label: p.name })), [products])
+  // A deleted product cannot be added; the line already using one still names it while being edited.
+  const productOptions = useMemo(() => {
+    const active = products.map((p) => ({ value: p.id, label: p.name }))
+    const line = lines.find((l) => l.id === editingId)
+    return line ? [...active, ...keptDeleted(line.productId, line.productName, line.productActive)] : active
+  }, [products, lines, editingId])
   // While a line is being edited, the unit it already uses is offered even if it was deleted since.
   const unitOptions = useMemo(() => {
     const active = units.map((u) => ({ value: u.id, label: u.name }))
@@ -388,7 +393,9 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
             ) : (
               lines.map((line) => (
                 <tr key={line.id} className="odd:bg-white even:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{line.productName}</td>
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    <RecordName name={line.productName} active={line.productActive} />
+                  </td>
                   <td className="px-4 py-3">
                     <RecordName name={line.howSoldName} active={line.howSoldActive} />
                   </td>

@@ -1,6 +1,7 @@
 package com.example.warehouse_proj.howsold;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +19,23 @@ public final class UnitConversions {
 
     /** How many base units one of the given unit is, and which unit is the base. */
     public record Resolved(BigDecimal factor, HowSold baseUnit) {
+
+        /** For a quantity already counted in base units. */
+        public static final Resolved BASE = new Resolved(BigDecimal.ONE, null);
+
+        /** Base units an order for {@code quantity} takes: part of a base unit counts as a whole one. */
+        public long needed(int quantity) {
+            return inBaseUnits(quantity, RoundingMode.CEILING);
+        }
+
+        /** Base units a delivery of {@code quantity} brings: only whole base units count. */
+        public long supplied(int quantity) {
+            return inBaseUnits(quantity, RoundingMode.FLOOR);
+        }
+
+        private long inBaseUnits(int quantity, RoundingMode rounding) {
+            return factor.multiply(BigDecimal.valueOf(quantity)).setScale(0, rounding).longValue();
+        }
     }
 
     private final List<HowSoldConversion> all;
