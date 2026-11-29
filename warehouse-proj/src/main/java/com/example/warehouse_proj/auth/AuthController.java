@@ -1,6 +1,7 @@
 package com.example.warehouse_proj.auth;
 
 import com.example.warehouse_proj.access.AccessService;
+import com.example.warehouse_proj.audit.SubmissionAuditLogService;
 import com.example.warehouse_proj.auth.AuthDtos.ForgotPasswordRequest;
 import com.example.warehouse_proj.auth.AuthDtos.LoginRequest;
 import com.example.warehouse_proj.auth.AuthDtos.ResetPasswordRequest;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @RestController
@@ -31,16 +33,19 @@ public class AuthController {
     private final AppUserRepository users;
     private final PasswordResetService passwordReset;
     private final LoginRateLimiter rateLimiter;
+    private final SubmissionAuditLogService submissions;
 
     public AuthController(
             AuthService authService,
             AppUserRepository users,
             PasswordResetService passwordReset,
-            LoginRateLimiter rateLimiter) {
+            LoginRateLimiter rateLimiter,
+            SubmissionAuditLogService submissions) {
         this.authService = authService;
         this.users = users;
         this.passwordReset = passwordReset;
         this.rateLimiter = rateLimiter;
+        this.submissions = submissions;
     }
 
     @PostMapping("/register")
@@ -49,11 +54,15 @@ public class AuthController {
         return authService.register(request);
     }
 
-    /** Repeated wrong passwords are answered with 429 for a while (see LoginRateLimiter). */
+    /**
+     * Repeated wrong passwords are answered with 429 for a while (see LoginRateLimiter).
+     * Every attempt that gets past that limit is audited, whether or not it succeeds.
+     */
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         String address = http.getRemoteAddr();
         rateLimiter.checkSignIn(request.email(), address);
+        submissions.record(request.email().trim().toLowerCase(Locale.ROOT), request);
         try {
             TokenResponse tokens = authService.login(request);
             rateLimiter.signInSucceeded(request.email(), address);

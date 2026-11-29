@@ -150,6 +150,7 @@ Order statuses change only as shown:
 - Sign in with `POST /api/v1/auth/login` (`email`, `password`), then send `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; renew them at `/api/v1/auth/refresh`.
 - Records carry a `version`. Send it in an `If-Match` header when updating, and a change made by someone else is not overwritten (`409`).
 - Passing the rate limit returns `429` with a `Retry-After` header.
+- Every sign-in attempt that gets past the sign-in limit is saved in the `submission_audit_logs` table: the email submitted, the payload (password redacted), and the date and time.
 - Live updates: connect to `/ws` with STOMP, send the token in the `CONNECT` frame, and subscribe to `/user/queue/notifications` or `/user/queue/inventory`.
 
 ## Tests
@@ -157,7 +158,7 @@ Order statuses change only as shown:
 Most backend tests need no database. From `warehouse-proj/`:
 
 ```powershell
-.\gradlew.bat test --tests "*.access.*" --tests "*.analytics.*" --tests "*.auth.*" --tests "*.report.*" --tests "*.stock.*" --tests "*RuleTests" --tests "*DeletedReferenceTests" --tests "*NameValidationTests" --tests "*PaginationAndPdfTests"
+.\gradlew.bat test --tests "*.access.*" --tests "*.analytics.*" --tests "*.audit.*" --tests "*.auth.*" --tests "*.report.*" --tests "*.stock.*" --tests "*RuleTests" --tests "*DeletedReferenceTests" --tests "*NameValidationTests" --tests "*PaginationAndPdfTests"
 ```
 
 Running `.\gradlew.bat test` on its own also starts the application against the database in `.env`, which applies migrations and may add sample data. Point it at a throwaway database first.
