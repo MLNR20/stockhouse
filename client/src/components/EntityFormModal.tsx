@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { z } from 'zod'
 import { apiErrorMessage } from '../utils/apiError.ts'
 import ComboBox, { type ComboOption } from './ComboBox.tsx'
@@ -38,6 +38,8 @@ type FormProps<TValues extends Record<string, string>, TOutput> = Omit<
   onSaved?: () => void
   /** Lay the fields out in two columns on wide screens (for full pages; modals stay one column). */
   twoColumns?: boolean
+  /** More content below the fields, above the buttons. It is given the current field values. */
+  footer?: (values: TValues) => ReactNode
 }
 
 export function EntityForm<TValues extends Record<string, string>, TOutput>({
@@ -49,6 +51,7 @@ export function EntityForm<TValues extends Record<string, string>, TOutput>({
   onSubmit,
   onSaved,
   twoColumns = false,
+  footer,
 }: FormProps<TValues, TOutput>) {
   const [values, setValues] = useState<TValues>(initialValues)
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
@@ -136,6 +139,8 @@ export function EntityForm<TValues extends Record<string, string>, TOutput>({
           </div>
         )
       })}
+
+      {footer && <div className={twoColumns ? 'sm:col-span-2' : ''}>{footer(values)}</div>}
 
       {submitError && (
         <p

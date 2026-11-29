@@ -18,12 +18,14 @@ type RecordFormPageProps<TValues extends Record<string, string>, TInput> = {
   schema: z.ZodType<TInput, TValues>
   emptyValues: TValues
   submitLabel: string
-  /** Creates the record and returns its id. */
+  /** Creates the record and returns its id. An empty id (e.g. several were created) goes back to the list. */
   create: (values: TInput) => Promise<string>
   /** Page opened after saving, e.g. (id) => `/orders/${id}`. */
   openCreated: (id: string) => string
   /** Shown above the form, e.g. a hint that a prerequisite record is missing. */
   notice?: ReactNode
+  /** More content below the fields, above the buttons. It is given the current field values. */
+  footer?: (values: TValues) => ReactNode
 }
 
 /**
@@ -43,6 +45,7 @@ export default function RecordFormPage<TValues extends Record<string, string>, T
   create,
   openCreated,
   notice,
+  footer,
 }: RecordFormPageProps<TValues, TInput>) {
   const navigate = useNavigate()
   const { can } = usePermissions()
@@ -68,6 +71,7 @@ export default function RecordFormPage<TValues extends Record<string, string>, T
       <div className="rounded-lg bg-slate-50 p-5">
         <EntityForm<TValues, TInput>
           twoColumns
+          footer={footer}
           submitLabel={submitLabel}
           fields={fields}
           schema={schema}

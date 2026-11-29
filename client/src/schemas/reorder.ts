@@ -48,5 +48,11 @@ export const reorderInputSchema = z.object({
   status: z.string().min(1, 'Status is required'),
 })
 
+/** What every row of a new reorder shares; the products are entered as rows (see ProductRows). */
+export const reorderBatchSchema = reorderInputSchema.pick({ supplierId: true, expectedDate: true, status: true })
+
+export type ReorderBatchValues = z.input<typeof reorderBatchSchema>
+export type ReorderBatch = z.output<typeof reorderBatchSchema>
+
 export type ReorderFormValues = z.input<typeof reorderInputSchema>
 export type ReorderInput = z.output<typeof reorderInputSchema>

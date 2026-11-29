@@ -189,7 +189,9 @@ Java's counterpart of SignalR is Spring WebSocket with STOMP.
 - [ ] Keep container quantities and inventory in agreement
 - [ ] Reserve stock for confirmed orders
 - [ ] Order total calculated from its items
-- [ ] Reorders with several products, and partial receipts
+- [x] The new reorder form takes several products at once, each saved as its own reorder
+- [x] Picking a product there fills "Sold as" with the unit on its inventory record, and it can be changed
+- [ ] One reorder holding several products, and partial receipts
 - [ ] Partial returns
 - [ ] Restore deleted records
 - [ ] CSV import and export
