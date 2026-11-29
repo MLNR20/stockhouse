@@ -158,7 +158,7 @@ Order statuses change only as shown:
 Most backend tests need no database. From `warehouse-proj/`:
 
 ```powershell
-.\gradlew.bat test --tests "*.access.*" --tests "*.analytics.*" --tests "*.audit.*" --tests "*.auth.*" --tests "*.report.*" --tests "*.stock.*" --tests "*RuleTests" --tests "*DeletedReferenceTests" --tests "*NameValidationTests" --tests "*PaginationAndPdfTests"
+.\gradlew.bat test --tests "*.access.*" --tests "*.analytics.*" --tests "*.audit.*" --tests "*.auth.*" --tests "*.howsold.*" --tests "*.product.*" --tests "*.report.*" --tests "*.stock.*" --tests "*RuleTests" --tests "*DeletedReferenceTests" --tests "*NameValidationTests" --tests "*PaginationAndPdfTests"
 ```
 
 Running `.\gradlew.bat test` on its own also starts the application against the database in `.env`, which applies migrations and may add sample data. Point it at a throwaway database first.
