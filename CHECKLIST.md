@@ -197,7 +197,8 @@ Java's counterpart of SignalR is Spring WebSocket with STOMP.
 
 ## Part F: project readiness
 
-- [ ] README with setup steps and screenshots
+- [x] README with setup steps
+- [ ] Screenshots in the README
 - [ ] Database tests run on a throwaway database (Testcontainers)
 - [ ] Automated build and tests on every push
 - [ ] Frontend tests and linting
