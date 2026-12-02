@@ -9,7 +9,8 @@ export type SelectOption = ComboOption
 export type FieldConfig<TValues> = {
   name: keyof TValues & string
   label: string
-  type?: 'text' | 'number' | 'select' | 'date' | 'password'
+  /** 'checkbox' keeps its value as the text 'true' or 'false' (like every other field). */
+  type?: 'text' | 'number' | 'select' | 'date' | 'password' | 'checkbox'
   /** For type 'select'. An empty-value option is always offered first (see `placeholder`). */
   options?: SelectOption[]
   /** For type 'select': the text of the empty option, e.g. "No category". */
@@ -105,6 +106,22 @@ export function EntityForm<TValues extends Record<string, string>, TOutput>({
         const handleChange = (value: string) => {
           setValues((v) => ({ ...v, [name]: value }))
           if (error) setErrors((prev) => ({ ...prev, [name]: undefined }))
+        }
+        if (type === 'checkbox') {
+          return (
+            <div key={name}>
+              <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input
+                  id={id}
+                  type="checkbox"
+                  checked={values[name] === 'true'}
+                  onChange={(e) => handleChange(String(e.target.checked))}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                {label}
+              </label>
+            </div>
+          )
         }
         return (
           <div key={name}>

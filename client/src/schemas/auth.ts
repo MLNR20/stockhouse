@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** Response of POST /api/auth/login, /register and /refresh. */
+/** Response of POST /api/auth/login and /refresh. (/register issues none: the account waits for approval.) */
 export const tokenResponseSchema = z.object({
   accessToken: z.string(),
   refreshToken: z.string(),

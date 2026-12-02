@@ -3,6 +3,7 @@ package com.example.warehouse_proj.access;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PageQuery;
+import com.example.warehouse_proj.access.AccessDtos.ApprovalRequest;
 import com.example.warehouse_proj.access.AccessDtos.UserRequest;
 import com.example.warehouse_proj.access.AccessDtos.UserResponse;
 import jakarta.validation.Valid;
@@ -55,6 +56,13 @@ public class UserAdminController {
     @PreAuthorize("hasAuthority('users:update')")
     public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UserRequest request) {
         return service.update(id, request);
+    }
+
+    /** Approve a user so they can sign in, or withdraw that approval (which signs them out). */
+    @PutMapping("/{id}/approval")
+    @PreAuthorize("hasAuthority('users:update')")
+    public UserResponse setApproval(@PathVariable UUID id, @Valid @RequestBody ApprovalRequest request) {
+        return service.setApproval(id, request.approved());
     }
 
     /** Soft delete: the user can no longer sign in. */

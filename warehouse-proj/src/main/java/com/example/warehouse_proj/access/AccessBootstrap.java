@@ -64,6 +64,7 @@ public class AccessBootstrap implements ApplicationRunner {
         AppUser first = new AppUser("Admin", "User", adminEmail.trim().toLowerCase(),
                 passwordEncoder.encode(adminPassword));
         first.setRole(admin);
+        first.setApproved(true);
         users.save(first);
         log.info("Created the first admin account from ADMIN_EMAIL");
     }

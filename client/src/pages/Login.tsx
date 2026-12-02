@@ -46,8 +46,8 @@ export default function Login() {
       setFormError(
         status === 400 || status === 401
           ? 'Incorrect email or password.'
-          : status === 429
-            ? apiErrorMessage(err)
+          : status === 403 || status === 429
+            ? apiErrorMessage(err) // e.g. "Your account is waiting for an administrator's approval."
             : 'Could not reach the server. Please try again.',
       )
     } finally {

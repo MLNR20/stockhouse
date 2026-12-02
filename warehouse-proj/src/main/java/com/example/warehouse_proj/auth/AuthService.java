@@ -24,6 +24,9 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    public static final String NOT_APPROVED_MESSAGE =
+            "Your account is waiting for an administrator's approval. You can sign in once it is approved.";
+
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -43,9 +46,12 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    /** Self-registration is off unless app.auth.registration-enabled is set; admins add users instead. */
+    /**
+     * Self-registration is off unless app.auth.registration-enabled is set; admins add users instead.
+     * The new account cannot sign in (so no tokens are issued) until an administrator approves it.
+     */
     @Transactional
-    public TokenResponse register(RegisterRequest request) {
+    public void register(RegisterRequest request) {
         if (!registrationEnabled) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Registration is closed. Ask an administrator to create your account.");
@@ -61,7 +67,8 @@ public class AuthService {
                 passwordEncoder.encode(request.password()));
         // Self-registered people start with the least access; an admin can promote them.
         user.setRole(roles.findByNameIgnoreCase(AccessCatalog.DEFAULT_ROLE).orElse(null));
-        return issueTokens(users.save(user));
+        user.setApproved(false);
+        users.save(user);
     }
 
     @Transactional
@@ -70,6 +77,10 @@ public class AuthService {
                 .filter(AppUser::isActive)
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        // Only said once the password is right, so this cannot be used to discover accounts.
+        if (!user.isApproved()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, NOT_APPROVED_MESSAGE);
+        }
         return issueTokens(user);
     }
 
@@ -79,7 +90,9 @@ public class AuthService {
         AppUser user;
         try {
             Claims claims = jwtService.parse(refreshToken, JwtService.REFRESH);
-            user = users.findByIdAndActiveTrue(UUID.fromString(claims.getSubject())).orElseThrow(this::invalidRefresh);
+            user = users.findByIdAndActiveTrue(UUID.fromString(claims.getSubject()))
+                    .filter(AppUser::isApproved)
+                    .orElseThrow(this::invalidRefresh);
         } catch (JwtException | IllegalArgumentException e) {
             throw invalidRefresh();
         }

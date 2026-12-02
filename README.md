@@ -148,6 +148,7 @@ Order statuses change only as shown:
 
 - Every route is under `/api/v1`.
 - Sign in with `POST /api/v1/auth/login` (`email`, `password`), then send `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; renew them at `/api/v1/auth/refresh`.
+- Only **approved** users can sign in. Accounts added on the Users page are approved by default (untick *Approved* to hold one back); self-registered accounts (`REGISTRATION_ENABLED=true`) start pending and get no tokens until an administrator approves them with **Approve** on the Users page (`PUT /api/v1/users/{id}/approval`). Sign-in by a pending account is answered with 403. Existing users were approved by the migration.
 - Records carry a `version`. Send it in an `If-Match` header when updating, and a change made by someone else is not overwritten (`409`).
 - Passing the rate limit returns `429` with a `Retry-After` header.
 - Every sign-in attempt that gets past the sign-in limit is saved in the `submission_audit_logs` table: the email submitted, the payload (password redacted), and the date and time.

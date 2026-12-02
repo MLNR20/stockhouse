@@ -77,6 +77,8 @@ public class UserAdminService {
                 email,
                 passwordEncoder.encode(request.password()));
         user.setRole(findRole(request.roleId()));
+        // An administrator adding someone has approved them, unless the form says otherwise.
+        user.setApproved(request.approved() == null || request.approved());
         users.save(user);
         audit.record(AuditAction.CREATE, ENTITY, user.getId());
         return toResponse(user);
@@ -100,6 +102,9 @@ public class UserAdminService {
             requireAnotherAdminRemains(user);
         }
 
+        if (request.approved() != null) {
+            changeApproval(user, request.approved());
+        }
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
         user.setEmail(email);
@@ -113,6 +118,34 @@ public class UserAdminService {
         users.saveAndFlush(user);
         audit.record(AuditAction.UPDATE, ENTITY, user.getId());
         return toResponse(user);
+    }
+
+    /** Approves the user (they can sign in) or withdraws approval (they are signed out and cannot sign in). */
+    @Transactional
+    public UserResponse setApproval(UUID id, boolean approved) {
+        AppUser user = find(id);
+        ExpectedVersion.require(user);
+        changeApproval(user, approved);
+        users.saveAndFlush(user);
+        audit.record(AuditAction.UPDATE, ENTITY, user.getId());
+        return toResponse(user);
+    }
+
+    private void changeApproval(AppUser user, boolean approved) {
+        if (user.isApproved() == approved) {
+            return;
+        }
+        if (!approved) {
+            if (user.getId().equals(currentUserId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot withdraw your own approval");
+            }
+            requireAnotherAdminRemains(user);
+            // Signs the person out: the refresh token stops working, and the access token is refused
+            // on its next request because the JWT filter checks approval every time.
+            user.setRefreshToken(null);
+            user.setRefreshTokenExpiresAt(null);
+        }
+        user.setApproved(approved);
     }
 
     /**
@@ -134,11 +167,13 @@ public class UserAdminService {
         audit.record(AuditAction.DELETE, ENTITY, id);
     }
 
-    /** Refuses to take the last active admin out of the admin role (or out of service). */
+    /** Refuses to take the last admin who can sign in (active and approved) out of the admin role or out of service. */
     private void requireAnotherAdminRemains(AppUser user) {
         Role role = user.getRole();
-        if (role != null && role.isAdmin() && users.countByRoleIdAndActiveTrue(role.getId()) <= 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "There must be at least one active admin");
+        // An admin who cannot sign in anyway is not the one being relied on.
+        if (user.isApproved() && role != null && role.isAdmin()
+                && users.countByRoleIdAndActiveTrueAndApprovedTrue(role.getId()) <= 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "There must be at least one approved admin");
         }
     }
 
@@ -170,6 +205,7 @@ public class UserAdminService {
                 u.getEmail(),
                 role == null ? null : role.getId(),
                 role == null ? null : role.getName(),
+                u.isApproved(),
                 u.getVersion(),
                 u.getCreatedAt(),
                 u.getUpdatedAt());

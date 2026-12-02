@@ -55,7 +55,13 @@ public final class AccessDtos {
             @NotBlank @Email @Size(max = 256) String email,
             /** Required when adding a user; leave empty when editing to keep the current password. */
             @Size(min = 8, max = 72) String password,
-            @NotNull UUID roleId) {
+            @NotNull UUID roleId,
+            /** Whether the user may sign in. Left out: a new user is approved, an edited one keeps its state. */
+            Boolean approved) {
+    }
+
+    /** Approve (true) or withdraw approval from (false) one user. */
+    public record ApprovalRequest(@NotNull Boolean approved) {
     }
 
     public record UserResponse(
@@ -65,6 +71,7 @@ public final class AccessDtos {
             String email,
             UUID roleId,
             String roleName,
+            boolean approved,
             long version,
             Instant createdAt,
             Instant updatedAt) {

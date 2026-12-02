@@ -31,6 +31,8 @@ const TONES: Record<string, string> = {
   WARNING: AMBER,
   DANGER: RED,
   DISCONTINUED: GRAY,
+  // user accounts (PENDING above: waiting for an administrator to approve)
+  APPROVED: GREEN,
   // history
   CREATE: GREEN,
   UPDATE: BLUE,

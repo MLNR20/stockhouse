@@ -47,6 +47,10 @@ public class AppUser extends BaseEntity {
     @Column(name = "reset_token_expires_at")
     private Instant resetTokenExpiresAt;
 
+    /** Only an approved account can sign in or use the API. An administrator approves it on the Users page. */
+    @Column(name = "is_approved", nullable = false)
+    private boolean approved;
+
     /** What the user may do and see. Loaded eagerly: the JWT filter reads it on every request. */
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "role_id")
@@ -124,6 +128,14 @@ public class AppUser extends BaseEntity {
 
     public void setResetTokenExpiresAt(Instant resetTokenExpiresAt) {
         this.resetTokenExpiresAt = resetTokenExpiresAt;
+    }
+
+    public boolean isApproved() {
+        return approved;
+    }
+
+    public void setApproved(boolean approved) {
+        this.approved = approved;
     }
 
     public Role getRole() {

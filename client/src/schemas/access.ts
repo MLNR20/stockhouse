@@ -30,6 +30,8 @@ export const userSchema = z.object({
   email: z.string(),
   roleId: z.string().nullable(),
   roleName: z.string().nullable(),
+  /** Only an approved user can sign in. */
+  approved: z.boolean(),
   ...timestampFields,
 })
 export type UserRecord = z.infer<typeof userSchema>
@@ -44,6 +46,8 @@ export const userInputSchema = z.object({
     .refine((v) => v === '' || (v.length >= 8 && v.length <= 72), 'Password must be 8 to 72 characters')
     .transform((v) => (v === '' ? undefined : v)),
   roleId: z.string().min(1, 'Role is required'),
+  /** A checkbox: the form keeps 'true' / 'false' as text. */
+  approved: z.enum(['true', 'false']).transform((v) => v === 'true'),
 })
 export type UserFormValues = z.input<typeof userInputSchema>
 export type UserInput = z.output<typeof userInputSchema>

@@ -21,10 +21,13 @@ public class AccessService {
         this.users = users;
     }
 
-    /** Empty when the user no longer exists or has been deactivated. A user without a role gets nothing. */
+    /**
+     * Empty when the user no longer exists, has been deactivated, or has not been approved (an access token
+     * issued before approval was withdrawn stops working at once). A user without a role gets nothing.
+     */
     @Transactional(readOnly = true)
     public Optional<AccessSummary> summaryFor(UUID userId) {
-        return users.findByIdAndActiveTrue(userId).map(AccessService::summaryOf);
+        return users.findByIdAndActiveTrue(userId).filter(AppUser::isApproved).map(AccessService::summaryOf);
     }
 
     public static AccessSummary summaryOf(AppUser user) {

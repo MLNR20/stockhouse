@@ -17,4 +17,7 @@ public interface AppUserRepository extends BaseRepository<AppUser> {
     boolean existsByRoleId(UUID roleId);
 
     long countByRoleIdAndActiveTrue(UUID roleId);
+
+    /** Accounts that can actually sign in: active and approved. */
+    long countByRoleIdAndActiveTrueAndApprovedTrue(UUID roleId);
 }

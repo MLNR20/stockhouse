@@ -9,6 +9,7 @@ import com.example.warehouse_proj.auth.AuthDtos.RefreshRequest;
 import com.example.warehouse_proj.auth.AuthDtos.RegisterRequest;
 import com.example.warehouse_proj.auth.AuthDtos.TokenResponse;
 import com.example.warehouse_proj.auth.AuthDtos.UserResponse;
+import com.example.warehouse_proj.identity.AppUser;
 import com.example.warehouse_proj.identity.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -48,10 +49,11 @@ public class AuthController {
         this.submissions = submissions;
     }
 
+    /** 202: the account is created but cannot sign in until an administrator approves it. */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TokenResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void register(@Valid @RequestBody RegisterRequest request) {
+        authService.register(request);
     }
 
     /**
@@ -103,6 +105,7 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
         return users.findByIdAndActiveTrue(UUID.fromString(authentication.getName()))
+                .filter(AppUser::isApproved)
                 .map(u -> {
                     var access = AccessService.summaryOf(u);
                     return new UserResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(),

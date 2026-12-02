@@ -3,12 +3,17 @@ package com.example.warehouse_proj.access;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.identity.AppUser;
 import com.example.warehouse_proj.identity.AppUserRepository;
+import com.example.warehouse_proj.access.AccessDtos.UserResponse;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Which accounts can be deleted: everyone except admins (and yourself). */
+/** Which accounts can be deleted (everyone except admins and yourself) and how approval can be changed. */
 class UserAdminServiceTests {
 
     private AppUserRepository users;
@@ -57,6 +62,89 @@ class UserAdminServiceTests {
 
         assertFalse(viewer.isActive());
         assertEquals(null, viewer.getRefreshToken(), "a deleted user is signed out everywhere");
+    }
+
+    // ---- approval ----
+
+    private void signedInAs(AppUser who) {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(who.getId().toString(), null, List.of()));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void approvingAUserLetsThemSignIn() {
+        AppUser viewer = userWithRole(AccessCatalog.VIEWER, true);
+        assertFalse(viewer.isApproved(), "new accounts start unapproved");
+
+        UserResponse response = service.setApproval(viewer.getId(), true);
+
+        assertTrue(viewer.isApproved());
+        assertTrue(response.approved());
+    }
+
+    @Test
+    void withdrawingApprovalSignsTheUserOut() {
+        AppUser viewer = userWithRole(AccessCatalog.VIEWER, true);
+        viewer.setApproved(true);
+        viewer.setRefreshToken("hash");
+
+        service.setApproval(viewer.getId(), false);
+
+        assertFalse(viewer.isApproved());
+        assertEquals(null, viewer.getRefreshToken());
+    }
+
+    @Test
+    void youCannotWithdrawYourOwnApproval() {
+        AppUser me = userWithRole(AccessCatalog.VIEWER, true);
+        me.setApproved(true);
+        signedInAs(me);
+
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> service.setApproval(me.getId(), false));
+
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
+        assertTrue(me.isApproved());
+    }
+
+    @Test
+    void theLastApprovedAdminCannotLoseApproval() {
+        AppUser admin = userWithRole(AccessCatalog.ADMIN, true);
+        admin.setApproved(true);
+        when(users.countByRoleIdAndActiveTrueAndApprovedTrue(admin.getRole().getId())).thenReturn(1L);
+
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> service.setApproval(admin.getId(), false));
+
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
+        assertTrue(admin.isApproved());
+    }
+
+    @Test
+    void anAdminCanLoseApprovalWhileAnotherApprovedAdminRemains() {
+        AppUser admin = userWithRole(AccessCatalog.ADMIN, true);
+        admin.setApproved(true);
+        when(users.countByRoleIdAndActiveTrueAndApprovedTrue(admin.getRole().getId())).thenReturn(2L);
+
+        service.setApproval(admin.getId(), false);
+
+        assertFalse(admin.isApproved());
+    }
+
+    @Test
+    void anAdminAddedWithoutApprovalIsNotCountedOnWhenOthersAreChanged() {
+        AppUser pending = userWithRole(AccessCatalog.ADMIN, true);
+        // Never approved, so withdrawing again is a no-op and must not trip the "last admin" rule.
+        when(users.countByRoleIdAndActiveTrueAndApprovedTrue(pending.getRole().getId())).thenReturn(1L);
+
+        service.setApproval(pending.getId(), false);
+
+        assertFalse(pending.isApproved());
     }
 
     @Test
