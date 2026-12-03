@@ -117,6 +117,12 @@ export default function Login() {
             Forgot your password?
           </Link>
         </p>
+        <p className="text-center text-sm text-slate-500">
+          No account?{' '}
+          <Link to="/register" className="font-medium text-blue-600 hover:underline">
+            Create one
+          </Link>
+        </p>
       </form>
     </div>
   )

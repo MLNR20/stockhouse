@@ -22,6 +22,7 @@ import OrderDetail from './pages/OrderDetail.tsx'
 import OrderNew from './pages/OrderNew.tsx'
 import Orders from './pages/Orders.tsx'
 import Products from './pages/Products.tsx'
+import Register from './pages/Register.tsx'
 import ReorderDetail from './pages/ReorderDetail.tsx'
 import ReorderNew from './pages/ReorderNew.tsx'
 import Reorders from './pages/Reorders.tsx'
@@ -46,6 +47,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<RequireAuth />}>
