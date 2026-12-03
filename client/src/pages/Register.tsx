@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { api } from '../api.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import AuthCard, { authButtonClass, authInputClass } from '../components/AuthCard.tsx'
+import PasswordField from '../components/PasswordField.tsx'
 import { registerInputSchema, type RegisterInput } from '../schemas/auth.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
 
@@ -71,20 +72,32 @@ export default function Register() {
         </p>
       ) : (
         <>
-          {fields.map(({ name, label, type, autoComplete }) => (
-            <label key={name} className="block text-sm font-medium text-slate-700">
-              {label}
-              <input
-                type={type}
-                autoComplete={autoComplete}
+          {fields.map(({ name, label, type, autoComplete }) => {
+            const setValue = (value: string) => setValues((current) => ({ ...current, [name]: value }))
+            return type === 'password' ? (
+              <PasswordField
+                key={name}
+                label={label}
+                autoComplete="new-password"
                 value={values[name]}
-                onChange={(e) => setValues((current) => ({ ...current, [name]: e.target.value }))}
-                aria-invalid={!!fieldErrors[name]}
-                className={authInputClass}
+                onChange={setValue}
+                error={fieldErrors[name]}
               />
-              {fieldErrors[name] && <span className="mt-1 block text-xs text-red-600">{fieldErrors[name]}</span>}
-            </label>
-          ))}
+            ) : (
+              <label key={name} className="block text-sm font-medium text-slate-700">
+                {label}
+                <input
+                  type={type}
+                  autoComplete={autoComplete}
+                  value={values[name]}
+                  onChange={(e) => setValue(e.target.value)}
+                  aria-invalid={!!fieldErrors[name]}
+                  className={authInputClass}
+                />
+                {fieldErrors[name] && <span className="mt-1 block text-xs text-red-600">{fieldErrors[name]}</span>}
+              </label>
+            )
+          })}
           <button type="submit" disabled={submitting} className={authButtonClass}>
             {submitting ? 'Creating…' : 'Create account'}
           </button>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api.ts'
-import AuthCard, { authButtonClass, authInputClass } from '../components/AuthCard.tsx'
+import AuthCard, { authButtonClass } from '../components/AuthCard.tsx'
+import PasswordField from '../components/PasswordField.tsx'
 import { apiErrorMessage } from '../utils/apiError.ts'
 
 /** Opened from the emailed link: /reset-password#<token>. */
@@ -53,26 +54,13 @@ export default function ResetPassword() {
         </p>
       ) : (
         <>
-          <label className="block text-sm font-medium text-slate-700">
-            New password
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={authInputClass}
-            />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Repeat the new password
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className={authInputClass}
-            />
-          </label>
+          <PasswordField label="New password" autoComplete="new-password" value={password} onChange={setPassword} />
+          <PasswordField
+            label="Repeat the new password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+          />
           <button type="submit" disabled={saving} className={authButtonClass}>
             {saving ? 'Saving…' : 'Change password'}
           </button>

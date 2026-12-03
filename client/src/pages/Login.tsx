@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import axios from 'axios'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
+import PasswordField from '../components/PasswordField.tsx'
 import { loginInputSchema } from '../schemas/auth.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
 
@@ -89,20 +90,13 @@ export default function Login() {
           {fieldErrors.email && <span className="mt-1 block text-xs text-red-600">{fieldErrors.email}</span>}
         </label>
 
-        <label className="block text-sm font-medium text-slate-700">
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={!!fieldErrors.password}
-            className={inputClass}
-          />
-          {fieldErrors.password && (
-            <span className="mt-1 block text-xs text-red-600">{fieldErrors.password}</span>
-          )}
-        </label>
+        <PasswordField
+          label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          error={fieldErrors.password}
+        />
 
         <button
           type="submit"
