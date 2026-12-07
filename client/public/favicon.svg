@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Stockwise mark: a warehouse with stacked boxes in its loading bay. -->
   <rect width="48" height="48" rx="12" fill="#2563eb"/>
-  <g transform="translate(9 9) scale(1.25)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1zM9 21v-8h6v8"/>
+  <path d="M6 19 24 8l18 11v21h-6V21.500H12V40H6z" fill="#ffffff" stroke="#ffffff" stroke-width="1.500" stroke-linejoin="round"/>
+  <g fill="#fbbf24">
+    <rect x="15" y="32.250" width="8.500" height="8.500" rx="1.500"/>
+    <rect x="24.500" y="32.250" width="8.500" height="8.500" rx="1.500"/>
+    <rect x="19.750" y="22.750" width="8.500" height="8.500" rx="1.500"/>
   </g>
 </svg>

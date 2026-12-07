@@ -408,21 +408,7 @@ export default function Sidebar({ open, onClose, collapsed }: SidebarProps) {
           }`}
         >
           <div className="flex items-center gap-2.5">
-            {/* Logo: a warehouse in a rounded-square badge. */}
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1zM9 21v-8h6v8" />
-              </svg>
-            </span>
+            <img src="/favicon.svg" alt="" className="h-9 w-9 shrink-0" />
             <span className={`text-lg font-bold tracking-tight text-slate-900 ${hideOnCollapse}`}>Stockwise</span>
           </div>
           <button

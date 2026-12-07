@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import axios from 'axios'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
+import AuthCard, { authButtonClass, authInputClass } from '../components/AuthCard.tsx'
 import PasswordField from '../components/PasswordField.tsx'
 import { loginInputSchema } from '../schemas/auth.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
@@ -56,68 +57,50 @@ export default function Login() {
     }
   }
 
-  const inputClass =
-    'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-      >
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Sign in</h1>
-          <p className="mt-1 text-sm text-slate-500">Welcome back to Stockwise.</p>
-        </div>
+    <AuthCard title="Sign in" subtitle="Welcome back to Stockwise." onSubmit={handleSubmit}>
+      {formError && (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {formError}
+        </p>
+      )}
 
-        {formError && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {formError}
-          </p>
-        )}
-
-        <label className="block text-sm font-medium text-slate-700">
-          Email
-          <input
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={!!fieldErrors.email}
-            className={inputClass}
-          />
-          {fieldErrors.email && <span className="mt-1 block text-xs text-red-600">{fieldErrors.email}</span>}
-        </label>
-
-        <PasswordField
-          label="Password"
-          autoComplete="current-password"
-          value={password}
-          onChange={setPassword}
-          error={fieldErrors.password}
+      <label className="block text-sm font-medium text-slate-700">
+        Email
+        <input
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={!!fieldErrors.email}
+          className={authInputClass}
         />
+        {fieldErrors.email && <span className="mt-1 block text-xs text-red-600">{fieldErrors.email}</span>}
+      </label>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </button>
+      <PasswordField
+        label="Password"
+        autoComplete="current-password"
+        value={password}
+        onChange={setPassword}
+        error={fieldErrors.password}
+      />
 
-        <p className="text-center text-sm">
-          <Link to="/forgot-password" className="font-medium text-blue-600 hover:underline">
-            Forgot your password?
-          </Link>
-        </p>
-        <p className="text-center text-sm text-slate-500">
-          No account?{' '}
-          <Link to="/register" className="font-medium text-blue-600 hover:underline">
-            Create one
-          </Link>
-        </p>
-      </form>
-    </div>
+      <button type="submit" disabled={submitting} className={authButtonClass}>
+        {submitting ? 'Signing in…' : 'Sign in'}
+      </button>
+
+      <p className="text-center text-sm">
+        <Link to="/forgot-password" className="font-medium text-blue-600 hover:underline">
+          Forgot your password?
+        </Link>
+      </p>
+      <p className="text-center text-sm text-slate-500">
+        No account?{' '}
+        <Link to="/register" className="font-medium text-blue-600 hover:underline">
+          Create one
+        </Link>
+      </p>
+    </AuthCard>
   )
 }
