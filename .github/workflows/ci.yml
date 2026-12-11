@@ -28,6 +28,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # The integration tests start PostgreSQL in Docker, which the runner already has.
       - run: ./gradlew test --no-daemon
+      # Names the failed tests on the run's summary page, so the cause shows without opening the log.
+      - name: Annotate failed tests
+        if: failure()
+        shell: python3 {0}
+        run: |
+          import glob
+          import xml.etree.ElementTree as ET
+
+          for path in sorted(glob.glob('build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for failure in case.findall('failure'):
+                      causes = [line for line in (failure.text or '').splitlines() if line.startswith('Caused by')]
+                      text = '\n'.join([failure.get('message', '')[:600]] + causes[-1:])
+                      text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                      print(f"::error title={case.get('classname').split('.')[-1]} {case.get('name')}::{text}")
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
