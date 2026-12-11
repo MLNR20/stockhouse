@@ -156,13 +156,15 @@ Order statuses change only as shown:
 
 ## Tests
 
-Most backend tests need no database. From `warehouse-proj/`:
+From `warehouse-proj/`:
 
 ```powershell
-.\gradlew.bat test --tests "*.access.*" --tests "*.analytics.*" --tests "*.audit.*" --tests "*.auth.*" --tests "*.howsold.*" --tests "*.product.*" --tests "*.report.*" --tests "*.stock.*" --tests "*RuleTests" --tests "*DeletedReferenceTests" --tests "*NameValidationTests" --tests "*PaginationAndPdfTests"
+.\gradlew.bat test
 ```
 
-Running `.\gradlew.bat test` on its own also starts the application against the database in `.env`, which applies migrations and may add sample data. Point it at a throwaway database first.
+Most tests need nothing else. The integration tests (`integration/`) run the whole application against a throwaway PostgreSQL in Docker, so they never touch the database in `.env`. Without Docker they are skipped.
+
+GitHub Actions runs all of these, and the frontend build, on every push and pull request.
 
 Type-check and build the frontend from `client/`:
 
