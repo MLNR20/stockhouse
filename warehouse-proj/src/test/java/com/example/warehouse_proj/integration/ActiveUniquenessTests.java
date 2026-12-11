@@ -1,4 +1,4 @@
-package com.example.warehouse_proj.common;
+package com.example.warehouse_proj.integration;
 
 import com.example.warehouse_proj.category.CategoryDtos;
 import com.example.warehouse_proj.category.CategoryService;
@@ -6,7 +6,6 @@ import com.example.warehouse_proj.howsold.HowSoldDtos;
 import com.example.warehouse_proj.howsold.HowSoldService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,12 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * One active category / unit per name, checked against the real database. Each test runs in a transaction that is
+ * One active category / unit per name, checked against a real database. Each test runs in a transaction that is
  * rolled back, so nothing it creates is kept.
  */
-@SpringBootTest
 @Transactional
-class ActiveUniquenessTests {
+class ActiveUniquenessTests extends IntegrationTest {
 
     @Autowired
     private CategoryService categories;
