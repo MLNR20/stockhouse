@@ -1,0 +1,56 @@
+# The whole application on one machine: docker compose up --build
+# Settings come from .env beside this file (copy .env.example). Its database is its own, not the one in
+# warehouse-proj/.env.
+name: stockwise
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stockwise
+      POSTGRES_USER: stockwise
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "stockwise", "-d", "stockwise"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: ./warehouse-proj
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/stockwise
+      DB_USERNAME: stockwise
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DATA: ${SEED_DATA:-false}
+      CORS_ALLOWED_ORIGINS: ${CLIENT_URL:-http://localhost:3000}
+      WS_ALLOWED_ORIGINS: ${CLIENT_URL:-http://localhost:3000}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+    ports:
+      # Reachable from this machine only.
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

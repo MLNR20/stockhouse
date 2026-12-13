@@ -24,7 +24,27 @@ A warehouse management system: products and stock, customer orders, supplier reo
 | Frontend (`client/`) | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios, Zod |
 | Database | PostgreSQL |
 
+## Run with Docker
+
+The quickest way to see the whole application. It needs only Docker, and brings its own database. From the repository root:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Fill in `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (see [Configure the backend](#2-configure-the-backend) for a way to generate the secret), and set `SEED_DATA=true` for sample data. Then:
+
+```powershell
+docker compose up --build
+```
+
+Open http://localhost:3000. The API is on http://localhost:8080, and both are reachable from this machine only. Stop with `docker compose down`; the database is kept in a volume until you run `docker compose down -v`.
+
+This setup is for one machine over plain HTTP. Serving it to others also needs HTTPS and the public addresses in `CLIENT_URL` and `VITE_API_URL`.
+
 ## Getting started
+
+The rest of this section runs the application without Docker, for development.
 
 ### You need
 
@@ -115,6 +135,10 @@ Backend settings are read from the environment or `warehouse-proj/.env`.
 
 The frontend calls `http://localhost:8080`. To change it, set `VITE_API_URL` in `client/.env`.
 
+## Health check
+
+`GET /actuator/health` needs no sign-in. It answers `200` with `"status": "UP"`, or `503` with `"DOWN"` when the application cannot reach its database. No other actuator endpoint is exposed.
+
 ## How stock works
 
 All quantities are counted in base units. Each record's level follows its **minimum**:
@@ -164,7 +188,7 @@ From `warehouse-proj/`:
 
 Most tests need nothing else. The integration tests (`integration/`) run the whole application against a throwaway PostgreSQL in Docker, so they never touch the database in `.env`. Without Docker they are skipped.
 
-GitHub Actions runs all of these, and the frontend build, on every push and pull request.
+GitHub Actions runs all of these and the frontend build, and builds and starts the Docker setup, on every push and pull request.
 
 Type-check and build the frontend from `client/`:
 
@@ -182,6 +206,7 @@ client/                 React app
 warehouse-proj/         Spring Boot API
   src/main/java/        One package per area (order, inventory, stock, ...)
   src/main/resources/db/migration/   Database migrations
+docker-compose.yml      Database, API and client together
 CHECKLIST.md            Progress and remaining work
 ```
 

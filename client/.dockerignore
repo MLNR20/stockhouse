@@ -1,0 +1,7 @@
+node_modules
+dist
+# The API address comes from the VITE_API_URL build argument, not from a local file.
+.env
+.env.*
+*.local
+*.tsbuildinfo

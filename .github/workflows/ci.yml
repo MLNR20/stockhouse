@@ -66,3 +66,25 @@ jobs:
       - run: npm ci
       # Type-checks, then builds.
       - run: npm run build
+
+  containers:
+    name: Docker setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Throwaway values for a database that lives only as long as this job.
+    env:
+      DB_PASSWORD: ci-only-password
+      JWT_SECRET: aW50ZWdyYXRpb24tdGVzdC1vbmx5LXNpZ25pbmcta2V5LTAxMjM0NTY3ODk=
+      ADMIN_EMAIL: admin@example.test
+      ADMIN_PASSWORD: integration-test-password
+    steps:
+      - uses: actions/checkout@v7
+      # Builds both images and waits until every health check passes.
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Call the running application
+        run: |
+          curl --fail --silent --show-error http://localhost:8080/actuator/health
+          curl --fail --silent --show-error --output /dev/null http://localhost:3000/login
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --no-color

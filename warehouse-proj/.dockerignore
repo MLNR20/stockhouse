@@ -1,0 +1,9 @@
+# .env holds real database credentials: it must never reach an image.
+.env
+.env.*
+.gradle
+build
+bin
+out
+.idea
+*.iml
