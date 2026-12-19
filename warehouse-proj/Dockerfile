@@ -15,7 +15,8 @@ WORKDIR /app
 RUN adduser -S -u 10001 app
 COPY --from=build /app/build/libs/*.jar app.jar
 USER app
+# Listens on $PORT when the host sets one (Render does), otherwise 8080.
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=90s --retries=3 \
-    CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:${PORT:-8080}/actuator/health || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

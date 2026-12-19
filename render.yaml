@@ -1,0 +1,75 @@
+# Render Blueprint: the database, the API and the client, with deploys started only by the GitHub pipeline
+# (.github/workflows/deploy.yml), after CI has passed. See "Deploy to Render" in README.md.
+databases:
+  - name: stockwise-db
+    databaseName: stockwise
+    user: stockwise
+    region: singapore
+    postgresMajorVersion: "17"
+    # Free databases expire 30 days after creation. For anything you want to keep, use a paid plan such as basic-256mb.
+    plan: free
+
+services:
+  - type: web
+    name: stockwise-api
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: warehouse-proj
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    # Deploys come from the pipeline, which names the commit that passed CI.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: stockwise-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: stockwise-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: stockwise-db, property: database }
+      - key: DB_USERNAME
+        fromDatabase: { name: stockwise-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: stockwise-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      # The first admin, created only while there are no users. Render asks for these when the Blueprint is created.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # The address of the stockwise-web site, for example https://stockwise-web.onrender.com
+      - key: CLIENT_URL
+        sync: false
+      - key: SEED_DATA
+        value: "false"
+      # Render's load balancer sits in front, so the callers' real addresses come from X-Forwarded-For.
+      - key: FORWARD_HEADERS_STRATEGY
+        value: native
+      # A small instance: the serial collector needs the least memory.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:+UseSerialGC
+
+  - type: web
+    name: stockwise-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The address of the stockwise-api service, for example https://stockwise-api.onrender.com
+      # It is written into the built files, so changing it needs a new deploy of this site.
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      # React Router handles every path, so unknown ones fall back to the app.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

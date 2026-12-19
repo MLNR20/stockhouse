@@ -67,6 +67,18 @@ jobs:
       # Type-checks, then builds.
       - run: npm run build
 
+  deploy-script:
+    name: Deploy script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .github/scripts
+    steps:
+      - uses: actions/checkout@v7
+      # The script that deploy.yml runs, against a pretend Render.
+      - run: python3 test_render_deploy.py
+
   containers:
     name: Docker setup
     runs-on: ubuntu-latest

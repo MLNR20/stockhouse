@@ -1,0 +1,58 @@
+name: Deploy
+
+# Deploys to Render once CI has passed on main. Render itself does not deploy on a push (render.yaml turns that off):
+# this pipeline starts each deploy for the exact commit CI tested, waits for it, and then calls the running site.
+#
+# Needs these secrets (see "Deploy to Render" in README.md), on the "production" environment or on the repository:
+#   RENDER_API_KEY, RENDER_API_SERVICE_ID, RENDER_WEB_SERVICE_ID
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Deploys main again by hand, for example after changing a setting on Render.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# One deploy at a time. A run waiting behind another is replaced by a newer one, so only the latest commit is left.
+concurrency:
+  group: deploy-render
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Render
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push')
+    env:
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+      # A run started by hand has not just come from CI, so check that this commit passed it.
+      - name: Check that CI passed on this commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$COMMIT_SHA" \
+            --event push --status success --json databaseId --jq length)
+          if [ "$passed" -eq 0 ]; then
+            echo "::error title=CI has not passed::No successful CI run for $COMMIT_SHA. Wait for CI or fix it first."
+            exit 1
+          fi
+      - name: Deploy and wait
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_API_SERVICE_ID: ${{ secrets.RENDER_API_SERVICE_ID }}
+          RENDER_WEB_SERVICE_ID: ${{ secrets.RENDER_WEB_SERVICE_ID }}
+        run: python3 .github/scripts/render_deploy.py

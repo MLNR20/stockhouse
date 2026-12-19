@@ -121,12 +121,14 @@ Backend settings are read from the environment or `warehouse-proj/.env`.
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | required | Database connection |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | required | Database connection. Instead of `DB_URL` you can give `DB_HOST`, `DB_PORT` (`5432`) and `DB_NAME` (`stockwise`); `DB_URL` wins when both are set |
+| `PORT` | `8080` | Port the API listens on. Hosts such as Render set it |
+| `FORWARD_HEADERS_STRATEGY` | `none` | Set `native` behind a proxy or load balancer, so the rate limits see each caller's real address instead of the proxy's |
 | `JWT_SECRET` | required | Signs tokens; base64, at least 32 bytes |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | empty | First admin on a database with no users |
 | `SEED_DATA` | `true` | Sample data on a database with no products. Set `false` in production |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Browser origins allowed to call the API |
-| `WS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origins allowed to open the WebSocket |
+| `CORS_ALLOWED_ORIGINS` | `CLIENT_URL` | Browser origins allowed to call the API |
+| `WS_ALLOWED_ORIGINS` | `CLIENT_URL` | Origins allowed to open the WebSocket |
 | `CLIENT_URL` | `http://localhost:5173` | Used in password reset links |
 | `REGISTRATION_ENABLED` | `false` | Allow people to sign themselves up |
 | `RATE_LIMIT_PER_USER` | `300` | Requests per minute per account; `0` turns it off |
@@ -138,6 +140,36 @@ The frontend calls `http://localhost:8080`. To change it, set `VITE_API_URL` in 
 ## Health check
 
 `GET /actuator/health` needs no sign-in. It answers `200` with `"status": "UP"`, or `503` with `"DOWN"` when the application cannot reach its database. No other actuator endpoint is exposed.
+
+## Deploy to Render
+
+Pushing to `main` deploys to [Render](https://render.com) once CI has passed. [`render.yaml`](render.yaml) describes what runs there (a PostgreSQL database, the API as a Docker service and the client as a static site), and [`deploy.yml`](.github/workflows/deploy.yml) is the pipeline:
+
+1. CI runs on the push, as for any branch.
+2. When CI succeeds on `main`, the Deploy workflow starts. Render does not deploy on its own, because `render.yaml` turns that off. A commit that fails CI is never deployed.
+3. [`render_deploy.py`](.github/scripts/render_deploy.py) asks Render to deploy that exact commit of the API and waits for it to go live. Starting the API applies the database migrations.
+4. It calls `/actuator/health` on the API, then does the same for the client and loads its home page. If a service goes live but does not answer, the run fails.
+
+Deploys run one at a time. The script's own tests (`.github/scripts/test_render_deploy.py`) run in CI against a pretend Render.
+
+### One-time setup
+
+The pipeline needs a Render account, so this part is yours to do:
+
+1. In the Render dashboard choose **New > Blueprint**, pick this repository, and give the values it asks for: `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the first admin), `CLIENT_URL` and `VITE_API_URL`. The two addresses are not known until the services exist, so put a placeholder such as `https://example.com` first.
+2. Once Render has created `stockwise-api` and `stockwise-web`, copy their addresses (`https://<name>.onrender.com`) into `CLIENT_URL` on the API and `VITE_API_URL` on the site. If the names were taken, Render adds a suffix, so copy them rather than guessing.
+3. Create a Render API key (Account Settings > API Keys) and find the two service IDs (`srv-...`, in each service's URL or Settings page).
+4. In GitHub, under Settings > Environments, create an environment called `production`. Add the secrets `RENDER_API_KEY`, `RENDER_API_SERVICE_ID` and `RENDER_WEB_SERVICE_ID` to it. Turning on **Required reviewers** there makes each deploy wait for your approval.
+5. Merge to `main`. A first deploy can also be started by hand from the Actions tab (**Deploy > Run workflow**), which first checks that CI passed on that commit.
+
+The Deploy workflow only runs once it is on `main`, since GitHub reads `workflow_run` workflows from the default branch.
+
+### Things to know
+
+- **Free plans:** the API sleeps after 15 minutes without traffic, and the first request afterwards takes about a minute. A free database **expires after 30 days** and is deleted after a further 14, so move `stockwise-db` to a paid plan in `render.yaml` before keeping real data on it.
+- **Roll back:** there is no automatic rollback. Use **Rollback** on the service's Deploys page in Render, or re-run the Deploy workflow on an older commit once it is on `main`.
+- **Client address:** `VITE_API_URL` is baked into the client when it is built, so after changing it, deploy the site again.
+- **Sample data** stays off (`SEED_DATA=false`), so the first sign-in is the admin from `ADMIN_EMAIL`.
 
 ## How stock works
 
@@ -165,6 +197,9 @@ Order statuses change only as shown:
 | Returned | Cancelled | The held goods become available |
 
 - A shipment going **In transit** ships its confirmed order, or resends its returned one.
+- An order can only be edited or deleted while **Pending** or **Confirmed**. After that only its status changes.
+- An order item's unit must convert to the unit the product's stock is counted in.
+- A product's base price is for one stock unit. A new item's price is that times the stock units in its unit (a Case of 24 fills in 24 times the price) and can be changed.
 - A reorder adds stock when it moves from **Ordered** to **Received**.
 - Units have a level from 1 (highest) to 5 (lowest). Conversions only go from a higher unit to a lower one.
 
@@ -188,7 +223,7 @@ From `warehouse-proj/`:
 
 Most tests need nothing else. The integration tests (`integration/`) run the whole application against a throwaway PostgreSQL in Docker, so they never touch the database in `.env`. Without Docker they are skipped.
 
-GitHub Actions runs all of these and the frontend build, and builds and starts the Docker setup, on every push and pull request.
+GitHub Actions runs all of these, the frontend build and the deploy script's tests, and builds and starts the Docker setup, on every push and pull request.
 
 Type-check and build the frontend from `client/`:
 
@@ -207,6 +242,9 @@ warehouse-proj/         Spring Boot API
   src/main/java/        One package per area (order, inventory, stock, ...)
   src/main/resources/db/migration/   Database migrations
 docker-compose.yml      Database, API and client together
+render.yaml             Render Blueprint for deploying
+.github/workflows/      CI (ci.yml) and deploy to Render (deploy.yml)
+.github/scripts/        The script that deploys to Render, and its tests
 CHECKLIST.md            Progress and remaining work
 ```
 
