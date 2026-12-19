@@ -103,6 +103,7 @@ public class OrderService {
     public OrderDtos.Response update(UUID id, OrderDtos.Request request) {
         CustomerOrder order = find(id);
         ExpectedVersion.require(order);
+        requireUnchangedUnlessEditable(order, request);
         // Keeping the customer it already has is always fine, even if that customer was deleted since.
         if (!order.getCustomer().getId().equals(request.customerId())) {
             order.setCustomer(findCustomer(request.customerId()));
@@ -119,14 +120,14 @@ public class OrderService {
     }
 
     /**
-     * Soft delete; refused while the order still has active shipments, and once it has shipped, because it records
-     * stock that has moved.
+     * Soft delete; refused while the order still has active shipments, and once it is read-only (see
+     * OrderStatus.isEditable).
      */
     @Transactional
     public void delete(UUID id) {
         CustomerOrder order = find(id);
         OrderStatus status = order.getStatus();
-        if (status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED || status == OrderStatus.RETURNED) {
+        if (!status.isEditable()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A " + status.name().toLowerCase(Locale.ROOT) + " order cannot be deleted");
         }
@@ -137,6 +138,20 @@ public class OrderService {
         orderDetails.findAllByCustomerOrderIdAndActiveTrue(id).forEach(line -> line.setActive(false));
         order.setActive(false);
         audit.record(AuditAction.DELETE, ENTITY, id);
+    }
+
+    /** A read-only order still takes a status change, as long as the rest is sent back as it was. */
+    private static void requireUnchangedUnlessEditable(CustomerOrder order, OrderDtos.Request request) {
+        if (order.getStatus().isEditable()) {
+            return;
+        }
+        boolean changed = !order.getCustomer().getId().equals(request.customerId())
+                || order.getTotalPrice().compareTo(request.totalPrice()) != 0
+                || !order.getTargetDeliveryDate().equals(request.targetDeliveryDate());
+        if (changed) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The details of a "
+                    + order.getStatus().name().toLowerCase(Locale.ROOT) + " order can no longer be changed");
+        }
     }
 
     private static String shortId(CustomerOrder order) {

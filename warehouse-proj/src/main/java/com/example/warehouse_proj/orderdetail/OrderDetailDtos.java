@@ -17,7 +17,7 @@ public final class OrderDetailDtos {
     }
 
     /**
-     * salesPrice is optional: when left out the product's base price is used.
+     * salesPrice is optional: when left out it is the base price for one of the line's unit.
      * howSoldId is optional: when left out the unit of the product's inventory record is used (if it has one).
      */
     public record Request(
@@ -27,9 +27,13 @@ public final class OrderDetailDtos {
             UUID howSoldId) {
     }
 
+    /** The base price of one of a unit of a product, to fill in a new line with. */
+    public record Price(BigDecimal price) {
+    }
+
     /**
      * @param howSoldId          the unit the quantity is counted in (null = the base unit)
-     * @param basePrice          the product's current base price, to compare with salesPrice
+     * @param basePrice          the current base price of one of the line's unit, to compare with salesPrice
      * @param baseUnitName       the base unit the stock is counted in (e.g. "Each")
      * @param baseQuantityNeeded the line's quantity converted to base units (2 Case of 12 Each = 24)
      * @param availableQuantity  base quantity on hand for the product (all its active inventory records)
@@ -72,7 +76,7 @@ public final class OrderDetailDtos {
                     d.getQuantity(),
                     d.getSalesPrice(),
                     d.getSalesPrice().multiply(BigDecimal.valueOf(d.getQuantity())),
-                    d.getProduct().getBasePrice(),
+                    base.price(d.getProduct().getBasePrice()),
                     base.baseUnit() == null ? null : base.baseUnit().getName(),
                     needed,
                     availableQuantity,

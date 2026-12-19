@@ -4,10 +4,11 @@ import { api, ifVersion } from '../api.ts'
 import {
   orderDetailInputSchema,
   orderDetailSchema,
+  unitPriceSchema,
   type OrderDetail,
   type OrderDetailFormValues,
 } from '../schemas/orderDetail.ts'
-import type { Order } from '../schemas/order.ts'
+import { isEditableOrder, type Order } from '../schemas/order.ts'
 import type { Product } from '../schemas/product.ts'
 import type { UnitOfMeasure } from '../schemas/unitOfMeasure.ts'
 import { apiErrorMessage } from '../utils/apiError.ts'
@@ -20,8 +21,11 @@ import { TableRowsSkeleton } from './Skeleton.tsx'
 
 const emptyForm: OrderDetailFormValues = { productId: '', howSoldId: '', quantity: '1', salesPrice: '' }
 
-/** One row of the "add products" form. The key only identifies the row for React. */
-type Row = OrderDetailFormValues & { key: number }
+/**
+ * One row of the "add products" form. The key only identifies the row for React; listPrice is the base price of one
+ * of the chosen unit, shown under the sales price.
+ */
+type Row = OrderDetailFormValues & { key: number; listPrice?: number }
 type RowErrors = Partial<Record<'productId' | 'quantity' | 'salesPrice', string>>
 
 let rowKey = 0
@@ -57,9 +61,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
   const [saving, setSaving] = useState(false)
 
   // Lines can only change before the order ships; the server enforces this too.
-  const editable = canEdit && (order.status === 'PENDING' || order.status === 'CONFIRMED')
-
-  const basePrice = useMemo(() => new Map(products.map((p) => [p.id, p.basePrice])), [products])
+  const editable = canEdit && isEditableOrder(order)
 
   // Reloads quietly: the rows stay on screen, and a message from a failed save is kept.
   const load = useCallback(async () => {
@@ -80,7 +82,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
   useStockUpdates(() => void load())
 
   /** Until the order ships the table shows what is available; afterwards, what the order took. */
-  const beforeShipping = order.status === 'PENDING' || order.status === 'CONFIRMED'
+  const beforeShipping = isEditableOrder(order)
 
   const linesTotal = lines.reduce((sum, line) => sum + line.lineTotal, 0)
   const difference = Math.round((order.totalPrice - linesTotal) * 100) / 100
@@ -101,6 +103,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
         howSoldId: line.howSoldId ?? '',
         quantity: String(line.quantity),
         salesPrice: line.salesPrice.toFixed(2),
+        listPrice: line.basePrice,
       },
     ])
     setRowErrors({})
@@ -111,15 +114,36 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   }
 
-  function chooseProduct(key: number, productId: string) {
-    // Start from the product's base price; the sales price can still be changed.
-    const price = basePrice.get(productId)
+  /**
+   * Sets the row's product and unit, and fills in the price of one of that unit. The server works it out, as it
+   * knows the product's usual unit and its conversions. The sales price can still be changed afterwards.
+   */
+  async function choose(key: number, productId: string, howSoldId: string) {
+    setError(null)
+    setRowErrors((e) => ({ ...e, [key]: { ...e[key], productId: undefined, salesPrice: undefined } }))
+    // Cleared first, so the price of the unit chosen before is never saved with this one.
     setRows((all) =>
       all.map((r) =>
-        r.key === key ? { ...r, productId, salesPrice: price === undefined ? r.salesPrice : price.toFixed(2) } : r,
+        r.key === key ? { ...r, productId, howSoldId, salesPrice: '', listPrice: undefined } : r,
       ),
     )
-    setRowErrors((e) => ({ ...e, [key]: { ...e[key], productId: undefined } }))
+    if (!productId) return
+    try {
+      const { data } = await api.get('/api/order-details/price', {
+        params: { productId, howSoldId: howSoldId || undefined },
+      })
+      const { price } = unitPriceSchema.parse(data)
+      // Only if the row still asks for the same thing; a later choice brings its own answer.
+      setRows((all) =>
+        all.map((r) =>
+          r.key === key && r.productId === productId && r.howSoldId === howSoldId
+            ? { ...r, salesPrice: price.toFixed(2), listPrice: price }
+            : r,
+        ),
+      )
+    } catch (err) {
+      setError(apiErrorMessage(err)) // e.g. the unit does not convert to the stock unit
+    }
   }
 
   function removeRow(key: number) {
@@ -247,7 +271,6 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
           <div className="space-y-3">
             {rows.map((row, index) => {
               const errors = rowErrors[row.key] ?? {}
-              const base = row.productId ? basePrice.get(row.productId) : undefined
               // Labels sit above the first row only on wide screens; later rows reuse them.
               const label = `mb-1 block text-sm font-medium text-slate-700 ${index > 0 ? 'sm:hidden' : ''}`
               return (
@@ -260,7 +283,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
                       id={`od-product-${row.key}`}
                       value={row.productId}
                       options={productOptions}
-                      onChange={(id) => chooseProduct(row.key, id)}
+                      onChange={(id) => void choose(row.key, id, row.howSoldId)}
                       placeholder="Type or select a product"
                       aria-invalid={errors.productId ? true : undefined}
                       className={inputClass}
@@ -276,7 +299,7 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
                       id={`od-unit-${row.key}`}
                       value={row.howSoldId}
                       options={unitOptions}
-                      onChange={(id) => updateRow(row.key, { howSoldId: id })}
+                      onChange={(id) => void choose(row.key, row.productId, id)}
                       placeholder="Product’s usual unit"
                       className={inputClass}
                     />
@@ -312,7 +335,9 @@ export default function OrderLines({ order, products, units, canEdit }: Props) {
                     {errors.salesPrice ? (
                       <p className="mt-1 text-xs text-red-600">{errors.salesPrice}</p>
                     ) : (
-                      base !== undefined && <p className="mt-1 text-xs text-slate-400">Base price {formatMoney(base)}</p>
+                      row.listPrice !== undefined && (
+                        <p className="mt-1 text-xs text-slate-400">Base price {formatMoney(row.listPrice)}</p>
+                      )
                     )}
                   </div>
 

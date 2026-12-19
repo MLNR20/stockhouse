@@ -15,7 +15,6 @@ import com.example.warehouse_proj.inventory.InventoryRepository;
 import com.example.warehouse_proj.inventory.ProductStock;
 import com.example.warehouse_proj.order.CustomerOrder;
 import com.example.warehouse_proj.order.OrderRepository;
-import com.example.warehouse_proj.order.OrderStatus;
 import com.example.warehouse_proj.product.Product;
 import com.example.warehouse_proj.product.ProductRepository;
 import org.springframework.data.domain.Page;
@@ -24,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -87,6 +87,22 @@ public class OrderDetailService {
         return toResponses(List.of(find(id))).getFirst();
     }
 
+    /**
+     * What one of the unit lists at, to fill in a line before it is saved. With no unit it is the product's usual
+     * one, as for a saved line. Deleted products and units are priced too: a line may still be using them.
+     */
+    @Transactional(readOnly = true)
+    public OrderDetailDtos.Price price(UUID productId, UUID howSoldId) {
+        Product product = products.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        HowSold unit = howSoldId == null
+                ? chooseHowSold(null, product)
+                : howSolds.findById(howSoldId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "How sold not found"));
+        requireStockUnit(product, unit);
+        return new OrderDetailDtos.Price(listPrice(product, unit));
+    }
+
     @Transactional
     public OrderDetailDtos.Response create(UUID orderId, OrderDetailDtos.Request request) {
         CustomerOrder order = findOrder(orderId);
@@ -96,12 +112,14 @@ public class OrderDetailService {
         if (details.existsByCustomerOrderIdAndProductIdAndActiveTrue(orderId, product.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This product is already on the order; edit its line instead");
         }
+        HowSold unit = chooseHowSold(request.howSoldId(), product);
+        requireStockUnit(product, unit);
         OrderDetail detail = new OrderDetail(
                 order,
                 product,
                 request.quantity(),
-                request.salesPrice() != null ? request.salesPrice() : product.getBasePrice());
-        detail.setHowSold(chooseHowSold(request.howSoldId(), product));
+                request.salesPrice() != null ? request.salesPrice() : listPrice(product, unit));
+        detail.setHowSold(unit);
         details.save(detail);
         audit.record(AuditAction.CREATE, ENTITY, detail.getId());
         return toResponses(List.of(detail)).getFirst();
@@ -123,12 +141,16 @@ public class OrderDetailService {
             detail.setProduct(product);
         }
         detail.setQuantity(request.quantity());
-        detail.setSalesPrice(request.salesPrice() != null ? request.salesPrice() : detail.getProduct().getBasePrice());
         // Keeping the unit it already has is always fine, even if that unit was deleted since.
         HowSold unit = detail.getHowSold();
         if (unit == null || !unit.getId().equals(request.howSoldId())) {
             detail.setHowSold(chooseHowSold(request.howSoldId(), detail.getProduct()));
         }
+        // Checked even when the unit is unchanged: the product may be a different one now.
+        requireStockUnit(detail.getProduct(), detail.getHowSold());
+        detail.setSalesPrice(request.salesPrice() != null
+                ? request.salesPrice()
+                : listPrice(detail.getProduct(), detail.getHowSold()));
         // Flush so @PreUpdate has set updatedAt before the response is built.
         details.saveAndFlush(detail);
         audit.record(AuditAction.UPDATE, ENTITY, detail.getId());
@@ -147,11 +169,38 @@ public class OrderDetailService {
 
     /** Lines can only change while the order has not shipped (pending or confirmed). */
     private static void requireEditable(CustomerOrder order) {
-        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+        if (!order.getStatus().isEditable()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "The items of a " + order.getStatus().name().toLowerCase(Locale.ROOT) + " order can no longer be changed");
         }
+    }
+
+    /** The line's unit has to convert to the unit the product's stock is counted in. */
+    private void requireStockUnit(Product product, HowSold unit) {
+        if (unit == null) {
+            return;
+        }
+        HowSold stockUnit = inventories.findAllByProductIdAndActiveTrue(product.getId()).stream()
+                .map(Inventory::getHowSold)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        UnitConversions unitConversions = new UnitConversions(conversions.findAllByActiveTrue());
+        if (!unitConversions.fitsStock(product.getId(), unit, stockUnit)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    unitConversions.mismatch(product.getId(), product.getName(), unit, stockUnit));
+        }
+    }
+
+    /** The base price is for one stock unit, so a unit holding several of them lists at that many times as much. */
+    private BigDecimal listPrice(Product product, HowSold unit) {
+        if (unit == null) {
+            return product.getBasePrice();
+        }
+        return new UnitConversions(conversions.findAllByActiveTrue())
+                .toBase(product.getId(), unit)
+                .price(product.getBasePrice());
     }
 
     /** The unit asked for, or when none was given the unit the product's inventory is sold in (may be null). */

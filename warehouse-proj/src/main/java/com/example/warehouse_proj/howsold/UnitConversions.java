@@ -33,6 +33,11 @@ public final class UnitConversions {
             return inBaseUnits(quantity, RoundingMode.FLOOR);
         }
 
+        /** The price of one of this unit, given the price of one base unit: a case of 24 costs 24 times as much. */
+        public BigDecimal price(BigDecimal basePrice) {
+            return basePrice.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+        }
+
         private long inBaseUnits(int quantity, RoundingMode rounding) {
             return factor.multiply(BigDecimal.valueOf(quantity)).setScale(0, rounding).longValue();
         }
@@ -57,6 +62,22 @@ public final class UnitConversions {
             current = edge.getChildHowSold();
         }
         return new Resolved(factor, current);
+    }
+
+    /**
+     * Whether a quantity in {@code unit} can be taken from stock kept in {@code stockUnit}: both have to come down to
+     * the same base unit, or "2 Case" would be counted as 2 of whatever the stock is in. A quantity with no unit is
+     * already in base units, and stock with no unit gives nothing to compare with, so both fit.
+     */
+    public boolean fitsStock(UUID productId, HowSold unit, HowSold stockUnit) {
+        return unit == null || stockUnit == null
+                || toBase(productId, unit).baseUnit().getId().equals(toBase(productId, stockUnit).baseUnit().getId());
+    }
+
+    /** What to tell someone whose unit does not fit; see fitsStock. */
+    public String mismatch(UUID productId, String productName, HowSold unit, HowSold stockUnit) {
+        return productName + " stock is counted in " + toBase(productId, stockUnit).baseUnit().getName() + ", and "
+                + unit.getName() + " has no conversion to it. Choose another unit or add a unit conversion";
     }
 
     /** The conversion to follow from a larger unit: this product's own, else a general one. */

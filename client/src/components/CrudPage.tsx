@@ -61,6 +61,8 @@ type CrudPageProps<T extends { id: string | number; version?: number }, TValues 
   refreshKey?: number
   /** Hides Delete on rows that must never be deleted (e.g. admin accounts). Default: every row can be. */
   canDeleteRow?: (item: T) => boolean
+  /** Hides Edit on rows with nothing left to change. Default: every row can be edited. */
+  canEditRow?: (item: T) => boolean
   /** When set, "Add" opens this page (e.g. '/orders/new') instead of the pop-up form. */
   addTo?: string
   /** Extra buttons in each row's Actions cell, before Edit / Delete (e.g. a "Details" button). */
@@ -93,6 +95,7 @@ export default function CrudPage<
   notice,
   addTo,
   canDeleteRow,
+  canEditRow,
   refreshKey,
   rowActions,
 }: CrudPageProps<T, TValues, TInput>) {
@@ -185,7 +188,7 @@ export default function CrudPage<
                 ? (item) => (
                     <div className="flex justify-end gap-3">
                       {rowActions?.(item)}
-                      {canUpdate && (
+                      {canUpdate && (canEditRow?.(item) ?? true) && (
                         <button
                           type="button"
                           onClick={() => setEditing(item)}

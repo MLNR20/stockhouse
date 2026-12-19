@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -43,6 +44,13 @@ public class OrderDetailController {
     @GetMapping("/order-details/page")
     public PageResponse<OrderDetailDtos.Response> page(@ModelAttribute PageQuery query) {
         return service.page(query);
+    }
+
+    /** The list price to fill a line with: GET /api/order-details/price?productId=...&howSoldId=... */
+    @GetMapping("/order-details/price")
+    public OrderDetailDtos.Price price(
+            @RequestParam UUID productId, @RequestParam(required = false) UUID howSoldId) {
+        return service.price(productId, howSoldId);
     }
 
     @GetMapping("/order-details/{id}")

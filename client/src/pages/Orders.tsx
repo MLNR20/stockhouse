@@ -7,6 +7,7 @@ import RecordName from '../components/RecordName.tsx'
 import StatusBadge from '../components/StatusBadge.tsx'
 import { useCrud } from '../hooks/useCrud.ts'
 import {
+  isEditableOrder,
   orderInputSchema,
   orderSchema,
   type Order,
@@ -64,7 +65,7 @@ export default function Orders() {
     [],
   )
 
-  const fields = (editing: Order | null): FieldConfig<OrderFormValues>[] => [
+  const allFields = (editing: Order | null): FieldConfig<OrderFormValues>[] => [
     {
       name: 'customerId',
       label: 'Customer',
@@ -89,6 +90,10 @@ export default function Orders() {
       })),
     },
   ]
+
+  // A shipped or closed order is read-only: the form offers its status and nothing else.
+  const fields = (editing: Order | null) =>
+    allFields(editing).filter((field) => !editing || isEditableOrder(editing) || field.name === 'status')
 
   return (
     <CrudPage<Order, OrderFormValues, OrderInput>
@@ -116,6 +121,8 @@ export default function Orders() {
       })}
       itemName={(o) => `order #${shortId(o.id)}`}
       permissionResource="orders"
+      canEditRow={(o) => isEditableOrder(o) || o.nextStatuses.length > 0}
+      canDeleteRow={isEditableOrder}
       searchPlaceholder="Search orders…"
     />
   )

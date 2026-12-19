@@ -13,6 +13,14 @@ public enum OrderStatus {
     /** Final. */
     CANCELLED;
 
+    /**
+     * Whether the order and its items may still be changed. From Shipped on it is read-only: it records what was
+     * sent, and only its status moves.
+     */
+    public boolean isEditable() {
+        return this == PENDING || this == CONFIRMED;
+    }
+
     /** The statuses an order may change to from this one. */
     public Set<OrderStatus> next() {
         return switch (this) {

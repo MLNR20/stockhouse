@@ -23,6 +23,9 @@ export const orderSchema = z.object({
 
 export type Order = z.infer<typeof orderSchema>
 
+/** Whether the order and its items may still be changed; from Shipped on only its status moves. */
+export const isEditableOrder = (order: Order) => order.status === 'PENDING' || order.status === 'CONFIRMED'
+
 /** Form validation: the price becomes a number (up to 2 decimals); the date is YYYY-MM-DD from <input type="date">. */
 export const orderInputSchema = z.object({
   customerId: z.string().min(1, 'Customer is required'),

@@ -17,7 +17,7 @@ export const orderDetailSchema = z.object({
   quantity: z.number(),
   salesPrice: z.number(),
   lineTotal: z.number(),
-  /** The product's current base price, to compare with the sales price. */
+  /** The current base price of one of the line's unit, to compare with the sales price. */
   basePrice: z.number(),
   /** The base unit stock is counted in (e.g. "Each"), when the line has a unit. */
   baseUnitName: z.string().nullable(),
@@ -33,6 +33,9 @@ export const orderDetailSchema = z.object({
 })
 
 export type OrderDetail = z.infer<typeof orderDetailSchema>
+
+/** GET /api/order-details/price: the base price of one of a unit of a product. */
+export const unitPriceSchema = z.object({ price: z.number() })
 
 /** Form validation: quantity is a whole number 1 to 1,000,000; the price has up to 2 decimals. */
 export const orderDetailInputSchema = z.object({

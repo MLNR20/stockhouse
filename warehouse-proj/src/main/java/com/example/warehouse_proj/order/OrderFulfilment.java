@@ -104,11 +104,12 @@ public class OrderFulfilment {
         // UNTRACKED: shipped before stock was tracked, so nothing was held for it and nothing moves.
     }
 
-    /** All or nothing: every line is checked first, and the message names everything that is short. */
+    /** All or nothing: every line is checked first, and the message names everything that stops it. */
     private void takeFromStock(List<OrderDetail> lines, StockSource source) {
         UnitConversions units = new UnitConversions(conversions.findAllByActiveTrue());
         List<Long> needed = new ArrayList<>();
         List<String> shortages = new ArrayList<>();
+        List<String> mismatches = new ArrayList<>();
         for (OrderDetail line : lines) {
             UnitConversions.Resolved unit = line.getHowSold() == null
                     ? UnitConversions.Resolved.BASE
@@ -118,10 +119,18 @@ public class OrderFulfilment {
             Optional<Inventory> record = stock.lock(line.getProduct().getId());
             if (record.isEmpty()) {
                 shortages.add(line.getProduct().getName() + " has no inventory record");
+            } else if (!units.fitsStock(
+                    line.getProduct().getId(), line.getHowSold(), record.get().getHowSold())) {
+                // Also caught when the line is saved, but units and conversions can change afterwards.
+                mismatches.add(units.mismatch(line.getProduct().getId(), line.getProduct().getName(),
+                        line.getHowSold(), record.get().getHowSold()));
             } else if (record.get().getBaseQuantity() < quantity) {
                 shortages.add(line.getProduct().getName() + " needs " + quantity + " but has "
                         + record.get().getBaseQuantity());
             }
+        }
+        if (!mismatches.isEmpty()) {
+            throw conflict("Cannot ship: " + String.join("; ", mismatches));
         }
         if (!shortages.isEmpty()) {
             throw conflict("Not enough stock to ship: " + String.join("; ", shortages));
