@@ -5,8 +5,6 @@ import java.util.Set;
 import com.example.warehouse_proj.common.PaginationService;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PageQuery;
-import com.example.warehouse_proj.access.AccessDtos.UserRequest;
-import com.example.warehouse_proj.access.AccessDtos.UserResponse;
 import com.example.warehouse_proj.audit.AuditAction;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.identity.AppUser;
@@ -50,7 +48,7 @@ public class UserAdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> list() {
+    public List<UserDtos.Response> list() {
         return users.findAllByActiveTrue().stream()
                 .sorted(Comparator.comparing(AppUser::getEmail, String.CASE_INSENSITIVE_ORDER))
                 .map(UserAdminService::toResponse)
@@ -58,12 +56,12 @@ public class UserAdminService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<UserResponse> page(PageQuery query) {
+    public PageResponse<UserDtos.Response> page(PageQuery query) {
         return pagination.page(users, query, SORT_FIELDS, SEARCH_FIELDS, UserAdminService::toResponse);
     }
 
     @Transactional
-    public UserResponse create(UserRequest request) {
+    public UserDtos.Response create(UserDtos.Request request) {
         String email = request.email().trim().toLowerCase();
         if (users.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
@@ -85,7 +83,7 @@ public class UserAdminService {
     }
 
     @Transactional
-    public UserResponse update(UUID id, UserRequest request) {
+    public UserDtos.Response update(UUID id, UserDtos.Request request) {
         AppUser user = find(id);
         ExpectedVersion.require(user);
         String email = request.email().trim().toLowerCase();
@@ -122,7 +120,7 @@ public class UserAdminService {
 
     /** Approves the user (they can sign in) or withdraws approval (they are signed out and cannot sign in). */
     @Transactional
-    public UserResponse setApproval(UUID id, boolean approved) {
+    public UserDtos.Response setApproval(UUID id, boolean approved) {
         AppUser user = find(id);
         ExpectedVersion.require(user);
         changeApproval(user, approved);
@@ -196,9 +194,9 @@ public class UserAdminService {
         }
     }
 
-    private static UserResponse toResponse(AppUser u) {
+    private static UserDtos.Response toResponse(AppUser u) {
         Role role = u.getRole();
-        return new UserResponse(
+        return new UserDtos.Response(
                 u.getId(),
                 u.getFirstName(),
                 u.getLastName(),

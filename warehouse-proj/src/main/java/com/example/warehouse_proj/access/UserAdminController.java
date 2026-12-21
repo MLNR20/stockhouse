@@ -3,9 +3,6 @@ package com.example.warehouse_proj.access;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import com.example.warehouse_proj.common.PageResponse;
 import com.example.warehouse_proj.common.PageQuery;
-import com.example.warehouse_proj.access.AccessDtos.ApprovalRequest;
-import com.example.warehouse_proj.access.AccessDtos.UserRequest;
-import com.example.warehouse_proj.access.AccessDtos.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,34 +31,34 @@ public class UserAdminController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('users:view')")
-    public List<UserResponse> list() {
+    public List<UserDtos.Response> list() {
         return service.list();
     }
 
     /** Paged: GET /api/users/page?page=0&size=10&search=ann */
     @GetMapping("/page")
     @PreAuthorize("hasAuthority('users:view')")
-    public PageResponse<UserResponse> page(@ModelAttribute PageQuery query) {
+    public PageResponse<UserDtos.Response> page(@ModelAttribute PageQuery query) {
         return service.page(query);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('users:create')")
-    public UserResponse create(@Valid @RequestBody UserRequest request) {
+    public UserDtos.Response create(@Valid @RequestBody UserDtos.Request request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('users:update')")
-    public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UserRequest request) {
+    public UserDtos.Response update(@PathVariable UUID id, @Valid @RequestBody UserDtos.Request request) {
         return service.update(id, request);
     }
 
     /** Approve a user so they can sign in, or withdraw that approval (which signs them out). */
     @PutMapping("/{id}/approval")
     @PreAuthorize("hasAuthority('users:update')")
-    public UserResponse setApproval(@PathVariable UUID id, @Valid @RequestBody ApprovalRequest request) {
+    public UserDtos.Response setApproval(@PathVariable UUID id, @Valid @RequestBody UserDtos.ApprovalRequest request) {
         return service.setApproval(id, request.approved());
     }
 

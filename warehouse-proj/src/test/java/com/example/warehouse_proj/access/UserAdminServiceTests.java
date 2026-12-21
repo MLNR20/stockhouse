@@ -3,7 +3,6 @@ package com.example.warehouse_proj.access;
 import com.example.warehouse_proj.audit.AuditLogService;
 import com.example.warehouse_proj.identity.AppUser;
 import com.example.warehouse_proj.identity.AppUserRepository;
-import com.example.warehouse_proj.access.AccessDtos.UserResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,7 +80,7 @@ class UserAdminServiceTests {
         AppUser viewer = userWithRole(AccessCatalog.VIEWER, true);
         assertFalse(viewer.isApproved(), "new accounts start unapproved");
 
-        UserResponse response = service.setApproval(viewer.getId(), true);
+        UserDtos.Response response = service.setApproval(viewer.getId(), true);
 
         assertTrue(viewer.isApproved());
         assertTrue(response.approved());
