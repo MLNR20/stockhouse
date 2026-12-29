@@ -74,7 +74,11 @@ public class UserAdminService {
                 request.lastName().trim(),
                 email,
                 passwordEncoder.encode(request.password()));
-        user.setRole(findRole(request.roleId()));
+        Role role = findRole(request.roleId());
+        if (role.isAdmin()) {
+            requireAdminCaller();
+        }
+        user.setRole(role);
         // An administrator adding someone has approved them, unless the form says otherwise.
         user.setApproved(request.approved() == null || request.approved());
         users.save(user);
@@ -92,6 +96,9 @@ public class UserAdminService {
         }
 
         Role newRole = findRole(request.roleId());
+        if (isAdmin(user) || newRole.isAdmin()) {
+            requireAdminCaller();
+        }
         boolean roleChanged = user.getRole() == null || !user.getRole().getId().equals(newRole.getId());
         if (roleChanged) {
             if (id.equals(currentUserId())) {
@@ -123,6 +130,9 @@ public class UserAdminService {
     public UserDtos.Response setApproval(UUID id, boolean approved) {
         AppUser user = find(id);
         ExpectedVersion.require(user);
+        if (isAdmin(user)) {
+            requireAdminCaller();
+        }
         changeApproval(user, approved);
         users.saveAndFlush(user);
         audit.record(AuditAction.UPDATE, ENTITY, user.getId());
@@ -156,7 +166,7 @@ public class UserAdminService {
         if (id.equals(currentUserId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot delete your own account");
         }
-        if (user.getRole() != null && user.getRole().isAdmin()) {
+        if (isAdmin(user)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Admin accounts cannot be deleted");
         }
         user.setActive(false);
@@ -173,6 +183,22 @@ public class UserAdminService {
                 && users.countByRoleIdAndActiveTrueAndApprovedTrue(role.getId()) <= 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "There must be at least one approved admin");
         }
+    }
+
+    /**
+     * The users permissions can be given to any role, so they are not enough to touch an admin account or hand out
+     * the admin role: otherwise whoever holds them could take over an admin, or become one.
+     */
+    private void requireAdminCaller() {
+        UUID caller = currentUserId();
+        if (caller == null || !users.findByIdAndActiveTrue(caller).map(UserAdminService::isAdmin).orElse(false)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only an admin can change an admin account or grant the admin role");
+        }
+    }
+
+    private static boolean isAdmin(AppUser user) {
+        return user.getRole() != null && user.getRole().isAdmin();
     }
 
     private AppUser find(UUID id) {

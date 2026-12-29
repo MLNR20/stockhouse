@@ -162,7 +162,7 @@ Java's counterpart of SignalR is Spring WebSocket with STOMP.
 
 ## Part C: security and access
 
-- [ ] Only an admin can change an admin account or grant the admin role
+- [x] Only an admin can change an admin account or grant the admin role
 - [ ] A user cannot add permissions to their own role
 - [ ] The orders report needs `orders:view`, the customers report `customers:view`
 - [ ] Order notifications go only to users who may view orders
