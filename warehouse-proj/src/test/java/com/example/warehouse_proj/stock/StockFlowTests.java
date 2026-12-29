@@ -32,6 +32,8 @@ import com.example.warehouse_proj.shipment.ShipmentDtos;
 import com.example.warehouse_proj.shipment.ShipmentRepository;
 import com.example.warehouse_proj.shipment.ShipmentService;
 import com.example.warehouse_proj.shipment.ShipmentStatus;
+import com.example.warehouse_proj.stockledger.StockLedger;
+import com.example.warehouse_proj.stockledger.StockLedgerRepository;
 import com.example.warehouse_proj.supplier.Supplier;
 import com.example.warehouse_proj.supplier.SupplierProductRepository;
 import com.example.warehouse_proj.supplier.SupplierRepository;
@@ -77,10 +79,12 @@ class StockFlowTests {
     private final OrderDetailRepository details = mock(OrderDetailRepository.class);
     private final HowSoldConversionRepository conversions = mock(HowSoldConversionRepository.class);
 
+    private final StockLedgerRepository ledger = mock(StockLedgerRepository.class);
+
     private final StockService stock =
             new StockService(inventories, movements, mock(AppUserRepository.class), events);
     private final OrderFulfilment fulfilment =
-            new OrderFulfilment(orders, details, conversions, stock, notifications);
+            new OrderFulfilment(orders, details, conversions, stock, notifications, ledger);
 
     private final Product mouse = new Product("Mouse", BigDecimal.TEN);
     private final Product keyboard = new Product("Keyboard", BigDecimal.TEN);
@@ -285,6 +289,67 @@ class StockFlowTests {
         assertEquals(OrderStatus.SHIPPED, order.getStatus());
         assertEquals(0, inventory.getHeldQuantity());
         assertConflict("Confirm the order", () -> sendOut(order(OrderStatus.PENDING)));
+    }
+
+    // ---- stock ledger ----------------------------------------------------------------
+
+    /** Keeps what is saved, so the entries can be read back by order. */
+    private List<StockLedger> ledgerEntries(CustomerOrder order) {
+        List<StockLedger> entries = new ArrayList<>();
+        when(ledger.save(any(StockLedger.class))).thenAnswer(call -> {
+            entries.add(call.getArgument(0));
+            return call.getArgument(0);
+        });
+        when(ledger.findAllByOrderId(order.getId())).thenReturn(entries);
+        return entries;
+    }
+
+    @Test
+    void shippingEntersEachLineInTheLedger() {
+        record(mouse, 30, 5);
+        record(keyboard, 10, 2);
+        CustomerOrder order = order(OrderStatus.CONFIRMED);
+        lines(order, line(order, mouse, 5), line(order, keyboard, 3));
+        List<StockLedger> entries = ledgerEntries(order);
+
+        fulfilment.move(order, OrderStatus.SHIPPED);
+
+        assertEquals(2, entries.size());
+        StockLedger sold = entries.stream().filter(e -> e.getProduct() == mouse).findFirst().orElseThrow();
+        assertEquals(order.getId(), sold.getOrderId());
+        assertEquals(OrderStatus.SHIPPED, sold.getStatus());
+        assertEquals(0, BigDecimal.valueOf(50).compareTo(sold.getAmount()), "5 at 10 each");
+        assertEquals(5, sold.getUnitsSold());
+        assertEquals(5, sold.getUnitsShipped());
+        assertEquals(25, sold.getRemainingUnits());
+    }
+
+    @Test
+    void theLedgerStatusFollowsTheOrderWithoutASecondEntry() {
+        record(mouse, 30, 5);
+        CustomerOrder order = order(OrderStatus.CONFIRMED);
+        lines(order, line(order, mouse, 5));
+        List<StockLedger> entries = ledgerEntries(order);
+
+        fulfilment.move(order, OrderStatus.SHIPPED);
+        fulfilment.move(order, OrderStatus.RETURNED);
+        assertEquals(OrderStatus.RETURNED, entries.get(0).getStatus());
+        fulfilment.move(order, OrderStatus.SHIPPED); // resent
+        fulfilment.move(order, OrderStatus.DELIVERED);
+
+        assertEquals(1, entries.size());
+        assertEquals(OrderStatus.DELIVERED, entries.get(0).getStatus());
+    }
+
+    @Test
+    void aRefusedShipmentEntersNothing() {
+        record(mouse, 2, 0);
+        CustomerOrder order = order(OrderStatus.CONFIRMED);
+        lines(order, line(order, mouse, 3));
+
+        assertConflict("Not enough stock", () -> fulfilment.move(order, OrderStatus.SHIPPED));
+
+        verify(ledger, never()).save(any());
     }
 
     // ---- reorders ----------------------------------------------------------------------

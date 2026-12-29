@@ -29,6 +29,11 @@ class StockFlowIntegrationTests extends IntegrationTest {
 
         assertEquals(6, available(token, stock));
         assertEquals(1, shipmentsOfStock(token, stock));
+        String ledger = read(token, "/api/v1/stock-ledger/page?search=" + order.id());
+        assertEquals(List.of(4), JsonPath.read(ledger, "$.items[*].unitsShipped"), ledger);
+        assertEquals(List.of(6), JsonPath.read(ledger, "$.items[*].remainingUnits"), ledger);
+        // Totals cover every test's records, so only that they can be read is checked here.
+        read(token, "/api/v1/stock-ledger/summary");
     }
 
     @Test

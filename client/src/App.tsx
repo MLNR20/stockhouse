@@ -32,6 +32,7 @@ import Search from './pages/Search.tsx'
 import ShelfRows from './pages/ShelfRows.tsx'
 import Shelves from './pages/Shelves.tsx'
 import Shipments from './pages/Shipments.tsx'
+import StockLedger from './pages/StockLedger.tsx'
 import Suppliers from './pages/Suppliers.tsx'
 import Trucks from './pages/Trucks.tsx'
 import UnitConversions from './pages/UnitConversions.tsx'
@@ -55,6 +56,7 @@ export default function App() {
           <Route element={<RequirePage />}>
             <Route path="/" element={<Home />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/stock-ledger" element={<StockLedger />} />
             <Route path="/units" element={<UnitsOfMeasure />} />
             <Route path="/conversions" element={<UnitConversions />} />
             <Route path="/orders" element={<Orders />} />

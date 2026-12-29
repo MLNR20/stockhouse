@@ -7,6 +7,7 @@ A warehouse management system: products and stock, customer orders, supplier reo
 | Area | What you can do |
 |---|---|
 | Stock | One record per product, with available and on-hold quantities, calculated stock levels and a history of every change |
+| Stock ledger | Every shipped order line, with its amount, units shipped and what remained, and totals of how goods have moved |
 | Orders | Order items in any unit; shipping takes stock, returns are held until resent or cancelled |
 | Purchasing | Suppliers, the products they supply, and reorders (several products at once) that add stock when received |
 | Catalog | Products, categories, units of measure in a five-level hierarchy, and unit conversions |

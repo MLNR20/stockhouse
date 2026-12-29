@@ -91,7 +91,8 @@ class DeletedReferenceTests {
     private OrderService orderService() {
         OrderDetailRepository lines = mock(OrderDetailRepository.class);
         OrderFulfilment fulfilment = new OrderFulfilment(
-                orders, lines, mock(HowSoldConversionRepository.class), stockService(), notifications);
+                orders, lines, mock(HowSoldConversionRepository.class), stockService(), notifications,
+                mock(com.example.warehouse_proj.stockledger.StockLedgerRepository.class));
         return new OrderService(orders, customers, audit, pagination, notifications,
                 mock(ShipmentRepository.class), lines, fulfilment);
     }

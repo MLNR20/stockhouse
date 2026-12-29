@@ -35,6 +35,7 @@ public final class AccessCatalog {
             new Page("/units", "Units of Measure (How Sold)", "Catalog"),
             new Page("/conversions", "Unit Conversions", "Catalog"),
             new Page("/inventory", "Inventory", "Warehouse"),
+            new Page("/stock-ledger", "Stock Ledger", "Warehouse"),
             new Page("/reorders", "Reorders", "Warehouse"),
             new Page("/employees", "Employees", "Warehouse"),
             new Page("/warehouses", "Warehouses", "Storage Layout"),

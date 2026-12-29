@@ -65,7 +65,7 @@ class OrderRuleTests {
     private final OrderFulfilment fulfilment = new OrderFulfilment(orders, details, conversions,
             new StockService(inventories, mock(StockMovementRepository.class), mock(AppUserRepository.class),
                     mock(ApplicationEventPublisher.class)),
-            notifications);
+            notifications, mock(com.example.warehouse_proj.stockledger.StockLedgerRepository.class));
     private final OrderService orderService = new OrderService(orders, customers, audit, new PaginationService(),
             notifications, mock(ShipmentRepository.class), details, fulfilment);
     private final OrderDetailService lineService = new OrderDetailService(details, orders, products, inventories,

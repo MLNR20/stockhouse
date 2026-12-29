@@ -10,6 +10,8 @@ import com.example.warehouse_proj.orderdetail.OrderDetailRepository;
 import com.example.warehouse_proj.stock.MovementType;
 import com.example.warehouse_proj.stock.StockService;
 import com.example.warehouse_proj.stock.StockSource;
+import com.example.warehouse_proj.stockledger.StockLedger;
+import com.example.warehouse_proj.stockledger.StockLedgerRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,8 @@ import java.util.Optional;
  * </ul>
  *
  * <p>Each line remembers what was taken for it, so exactly that comes back even if unit conversions change later.
+ *
+ * <p>Each line taken from stock is also entered in the stock ledger, whose status then follows the order's.
  */
 @Component
 public class OrderFulfilment {
@@ -43,18 +47,21 @@ public class OrderFulfilment {
     private final HowSoldConversionRepository conversions;
     private final StockService stock;
     private final NotificationService notifications;
+    private final StockLedgerRepository ledger;
 
     public OrderFulfilment(
             OrderRepository orders,
             OrderDetailRepository details,
             HowSoldConversionRepository conversions,
             StockService stock,
-            NotificationService notifications) {
+            NotificationService notifications,
+            StockLedgerRepository ledger) {
         this.orders = orders;
         this.details = details;
         this.conversions = conversions;
         this.stock = stock;
         this.notifications = notifications;
+        this.ledger = ledger;
     }
 
     /** Does nothing if the order already has that status. */
@@ -77,6 +84,7 @@ public class OrderFulfilment {
             }
         }
         order.setStatus(next);
+        ledger.findAllByOrderId(order.getId()).forEach(entry -> entry.setStatus(next));
         notifications.notifyAllUsers(
                 NotificationType.ORDER_STATUS_CHANGED,
                 "Order status changed",
@@ -137,8 +145,10 @@ public class OrderFulfilment {
         }
         for (int i = 0; i < lines.size(); i++) {
             OrderDetail line = lines.get(i);
-            stock.subtract(line.getProduct(), needed.get(i), MovementType.ORDER_SHIPPED, source);
-            line.setStockTaken(Math.toIntExact(needed.get(i)));
+            int shipped = Math.toIntExact(needed.get(i));
+            int remaining = stock.subtract(line.getProduct(), shipped, MovementType.ORDER_SHIPPED, source);
+            line.setStockTaken(shipped);
+            ledger.save(new StockLedger(line, shipped, remaining));
         }
     }
 

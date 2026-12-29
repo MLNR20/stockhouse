@@ -40,6 +40,7 @@ public final class ApiPermissions {
 
                 .requestMatchers(HttpMethod.GET, "/api/v1/analytics/**").hasAuthority("dashboard:view")
                 .requestMatchers(HttpMethod.GET, "/api/v1/audit-logs/**").hasAuthority("history:view")
+                .requestMatchers(HttpMethod.GET, "/api/v1/stock-ledger/**").hasAuthority("inventory:view")
 
                 // PDF reports follow the permission of the data they print.
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports/orders.pdf", "/api/v1/reports/customers.pdf")

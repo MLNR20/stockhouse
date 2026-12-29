@@ -63,9 +63,13 @@ public class StockService {
         change(lockOrStart(product), quantity, 0, type, source);
     }
 
-    /** Takes available stock away. Refused if the product has no record or not enough. */
-    public void subtract(Product product, long quantity, MovementType type, StockSource source) {
-        change(require(product), -quantity, 0, type, source);
+    /**
+     * Takes available stock away and returns what is left. Refused if the product has no record or not enough.
+     */
+    public int subtract(Product product, long quantity, MovementType type, StockSource source) {
+        Inventory record = require(product);
+        change(record, -quantity, 0, type, source);
+        return record.getBaseQuantity();
     }
 
     /** Puts returned goods on hold: they are back in the building but cannot be sold. */

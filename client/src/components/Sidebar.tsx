@@ -134,6 +134,15 @@ const sections: NavSection[] = [
         ),
       },
       {
+        to: '/stock-ledger',
+        label: 'Stock Ledger',
+        icon: (
+          <Icon>
+            <path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2zM8 7h8M8 11h8" />
+          </Icon>
+        ),
+      },
+      {
         to: '/reorders',
         label: 'Reorders',
         icon: (

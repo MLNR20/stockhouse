@@ -39,6 +39,14 @@ public interface InventoryRepository extends BaseRepository<Inventory> {
             group by i.status""")
     List<InventoryStatusStat> statusStats();
 
+    /** Everything in the building, in base units: what can be sold and what is on hold. */
+    @Query("""
+            select new com.example.warehouse_proj.inventory.StockTotals(
+                coalesce(sum(i.baseQuantity), 0L), coalesce(sum(i.heldQuantity), 0L))
+            from Inventory i
+            where i.active = true""")
+    StockTotals totals();
+
     /** The product's record with a row lock held until the transaction ends, for changing its stock. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Inventory i where i.product.id = :productId and i.active = true")
